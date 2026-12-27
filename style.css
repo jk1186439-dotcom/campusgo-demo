@@ -66,11 +66,6 @@ main{max-width:980px;margin:0 auto;padding:8px 16px calc(var(--dock-h) + 42px)}
 .searchbox:focus-within{box-shadow:0 0 24px rgba(0,229,255,.35);transform:scale(1.01)}
 .searchbox svg{width:19px;height:19px;fill:none;stroke:var(--cyan);stroke-width:2;flex:none}
 .searchbox input{flex:1;background:none;border:0;outline:0;min-width:0}
-.suggest{margin-top:10px;display:grid;gap:4px}
-.suggest button{text-align:left;padding:9px 12px;border-radius:12px;background:var(--glass2)}
-.suggest b{color:var(--cyan)}
-.hotwords{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.hotwords button{padding:5px 12px;border-radius:99px;border:1px solid var(--line);color:var(--sub);font-size:13px}
 .entries{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 6px}
 @media(min-width:720px){.entries{grid-template-columns:repeat(8,1fr)}}
 .entry{padding:14px 4px 10px;text-align:center;border-radius:18px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);animation:rise .5s var(--ease) both}
@@ -205,7 +200,7 @@ input[type=range]{width:100%;accent-color:var(--cyan);height:36px}
 
 /* ---- V2.1 手机适配与热区 ---- */
 .avatar-btn{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:var(--shadow)}
-.hero .glass-chip{margin-bottom:14px;min-height:44px}
+.school-pill{min-height:36px;padding:6px 12px;font-size:12px;white-space:nowrap;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
 .searchbox input{font-size:16px;-webkit-appearance:none;appearance:none}
 .searchbox input::-webkit-search-cancel-button{display:none}
 .chip-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px}
@@ -216,7 +211,7 @@ input[type=range]{width:100%;accent-color:var(--cyan);height:36px}
 .switch-wrap{min-height:44px;flex:none}
 #countLabel{flex:none}
 button,.entry,.row-card{min-height:44px}
-.hotwords button,.channels button,.quick button,.seg button,.suggest button{min-height:44px}
+.channels button,.quick button,.seg button{min-height:44px}
 .menu button{min-height:52px}
 #detailBar{gap:6px;padding:8px}
 #detailBar button{min-height:48px;min-width:44px;padding:10px 12px;flex:1;white-space:nowrap}

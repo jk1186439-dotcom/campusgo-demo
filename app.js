@@ -89,7 +89,6 @@ const SELLERS=['校易集管理员','小林同学','阿哲','一颗橙子','大�
 const CATS=['全部','数码产品','教材书籍','生活用品','运动器材','游戏设备','服装','其他'];
 const CHANNELS=['推荐','最新','同校区','今日降价','毕业清仓','随便逛逛'];
 const ENTRIES=[['数码电子','phone','数码产品'],['教材书籍','book','教材书籍'],['宿舍生活','lamp','生活用品'],['校园出行','bike','运动器材'],['毕业清仓','box','毕业清仓'],['免费赠送','plant','免费'],['低价捡漏','other','捡漏'],['更多分类','bag','全部']];
-const HOT=['高等数学教材','二手自行车','iPad','机械键盘','宿舍好物','毕业清仓'];
 const KEY='campusgo_demo_v2';
 let db;
 function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
@@ -145,17 +144,10 @@ $('#sortBtn').onclick=()=>openSheet('<h3>排序方式</h3>'+SORTS.map(s=>
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;
  sortVal=b.dataset.sort;$('#sortBtn').textContent=SORTS.find(s=>s[0]===sortVal)[1]+' ▾';closeSheet();render();});
 $('#onlySale').onchange=render;
-$('#hotwords').innerHTML=HOT.map(h=>'<button>'+h+'</button>').join('');
-$('#hotwords').onclick=e=>{if(e.target.tagName!=='BUTTON')return;$('#search').value=e.target.textContent;searchQ=e.target.textContent;render();};
-let hotIdx=0;setInterval(()=>{hotIdx=(hotIdx+1)%HOT.length;$('#search').placeholder='搜索：'+HOT[hotIdx];},2800);
 let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.target.value.trim();
  $('#clearSearch').hidden=!v;
- const hits=v?products.filter(p=>p.title.includes(v)).slice(0,5):[];
- const sg=$('#suggest');sg.hidden=!hits.length;
- sg.innerHTML=hits.map(p=>'<button data-id="'+p.id+'">'+esc(p.title).replace(esc(v),'<b>'+esc(v)+'</b>')+' · ¥'+p.price+'</button>').join('');
  deb=setTimeout(()=>{searchQ=v;render();},220);});
-$('#suggest').onclick=e=>{const b=e.target.closest('button');if(b)openDetail(+b.dataset.id);};
-$('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#suggest').hidden=true;$('#clearSearch').hidden=true;render();};
+$('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch').hidden=true;render();};
 
 const chBox=$('#channels');
 chBox.insertAdjacentHTML('beforeend',CHANNELS.map(c=>'<button data-c="'+c+'">'+c+'</button>').join(''));

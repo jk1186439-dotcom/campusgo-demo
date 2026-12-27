@@ -25,7 +25,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 </div>
 
 <header id="topbar">
-  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.0</small></div></div>
+  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.0</small></div><button id="schoolBtn" class="glass-chip school-pill">嘉兴南湖学院 ▾</button></div>
   <button id="loginBtn" class="avatar-btn" aria-label="登录 / 我的">客</button>
 </header>
 
@@ -35,14 +35,11 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
     <div class="hero glass">
       <h1>校园闲置，<em>未来流转</em></h1>
       <p>56 件虚构演示商品 · 线下面交 · 不接入真实支付</p>
-      <button id="schoolBtn" class="glass-chip">📍 嘉兴南湖学院 ▾</button>
       <div class="searchbox">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="search" type="search" placeholder="搜索：高等数学教材" autocomplete="off">
+        <input id="search" type="search" placeholder="搜索商品" autocomplete="off">
         <button id="clearSearch" hidden>×</button>
       </div>
-      <div id="suggest" class="suggest" hidden></div>
-      <div class="hotwords" id="hotwords"></div>
     </div>
     <nav class="entries" id="entries"></nav>
     <div class="channels" id="channels"><div class="indicator"></div></div>
