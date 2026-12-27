@@ -138,3 +138,9 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 - node --check app.js 通过；本地 http /、index.html、style.css、app.js、manifest.json、favicon.svg 均 200。
 - grep 确认无 inline-block/dvh/mix-blend/columns 属性残留（仅注释提及）；--td-* 别名已写入。
 - 未真机验证；未 git 提交（主助手推送同步）。五组清单至此全部落地，待主助手验收汇总。
+
+## 最终验收（2026-12-28 01:26 提前完成）
+- 五组清单全部落地（1默认浅色+blobs+manifest/favicon；2手机适配+press/ripple/下拉/触底/骨架/空状态；3 MotionLab 导航卡片转场；4交互数据修复；5小程序迁移预留），另含深蓝夜空液态玻璃、丝滑加强、通用规范查漏补齐、默认浅色迁移。
+- 验收：node --check app.js 通过，manifest.json 合法，--td-* 别名在位，grep 无 dvh/mix-blend/只看在售/publishMenu/hotwords 残留；演示站与小程序源码两仓库均与 origin/main 同步无未提交改动；GitHub Pages https://jk1186439-dotcom.github.io/campusgo-demo/ 返回 200。
+- 未解决：真机 375/320 截图、手势帧率未验证（无设备环境），待用户手机复核。
+- 本迭代 cron 按约定删除。
