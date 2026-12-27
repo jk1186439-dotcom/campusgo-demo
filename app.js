@@ -1,0 +1,441 @@
+'use strict';
+/* 校易集 CampusGo V2.0 演示站 — 虚构演示数据，存 localStorage */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ICONS={
+ phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+ mouse:'<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>',
+ kb:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+ battery:'<rect x="2" y="8" width="17" height="8" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/>',
+ head:'<path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/>',
+ monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+ book:'<path d="M5 3h13a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+ lamp:'<path d="M9 3h6l3 7H6z"/><path d="M12 10v8M8 21h8M12 18v3"/>',
+ fridge:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 9h12M9 5v2M9 12v3"/>',
+ box:'<path d="m12 3 9 5v8l-9 5-9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+ kettle:'<path d="M6 21h11l-1-11H7z"/><path d="M7 10c0-3 2-5 5-5s5 2 5 5M17 13l4-3"/>',
+ sport:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.5 5.5c4 4 9 9 13 13M18.5 5.5c-4 4-9 9-13 13"/>',
+ bike:'<circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="M6 17 10 8h5l3 9M10 8 8.5 5H6M15 8l-1-3h2"/>',
+ game:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v4M5 13h4"/><circle cx="16" cy="11" r=".6"/><circle cx="18.5" cy="13.5" r=".6"/>',
+ cloth:'<path d="M8 4 3 8l3 3v9h12v-9l3-3-5-4a4 4 0 0 1-8 0z"/>',
+ shoe:'<path d="M3 17c4 0 6-1 8-4l2 2c2 1 5 1 8 2v3H3z"/><path d="M3 20h18"/>',
+ bag:'<path d="M6 8h12l1 13H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ plant:'<path d="M12 21v-8"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M7 21h10"/>',
+ guitar:'<circle cx="9" cy="15" r="6"/><circle cx="9" cy="15" r="2"/><path d="m13 11 8-8M17 3h4v4"/>',
+ cup:'<path d="M6 3h12l-1.5 18h-9z"/><path d="M6.5 9h11"/>',
+ watch:'<circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 2M9 3h6l-.7 3H9.7zM9 21h6l-.7-3H9.7z"/>',
+ chair:'<path d="M7 3v9h10V3M7 12v9M17 12v9M7 16h10"/>',
+ fan:'<circle cx="12" cy="10" r="7"/><path d="M12 10c2-3 5-3 6 0-2 2-5 2-6 0zM12 17v4M8 21h8"/>',
+ other:'<path d="m12 3 2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>'};
+const GRADS=[['#3478ff','#00e5ff'],['#8b5cf6','#3478ff'],['#00b8a9','#00e5ff'],['#ff7849','#8b5cf6'],['#2563eb','#7c3aed'],['#0891b2','#34d399'],['#db2777','#8b5cf6'],['#f59e0b','#ff7849']];
+/* [标题,现价,原价,成色,分类,面交地点,图标,卖家序号] 前32件与小程序种子一致，后24件演示补充 */
+const SEED=[
+['iPad 10 64G WiFi版 带保护壳',1699,2799,'九成新','数码产品','图书馆门口','phone',1],
+['罗技 M331 静音无线鼠标',45,129,'八成新','数码产品','3号宿舍楼下','mouse',2],
+['机械键盘 青轴 87键',120,299,'九成新','数码产品','教学楼A座大厅','kb',4],
+['小米充电宝 20000mAh',55,129,'九五新','数码产品','食堂二楼','battery',1],
+['索尼 WH-1000XM4 耳机',980,2299,'八五新','数码产品','图书馆门口','head',4],
+['显示器 24寸 1080P IPS',420,899,'九成新','数码产品','5号宿舍楼下','monitor',2],
+['高等数学同济第七版 上下册',25,78,'七成新','教材书籍','教学楼B座','book',3],
+['大学英语四级真题 2024版',18,59,'九成新','教材书籍','图书馆门口','book',5],
+['数据结构 C语言版',20,49,'八成新','教材书籍','计算机学院门口','book',1],
+['考研政治核心考案',30,88,'九五新','教材书籍','自习室门口','book',3],
+['线性代数辅导讲义',15,45,'八成新','教材书籍','教学楼A座大厅','book',2],
+['台灯 护眼LED 三档调光',35,99,'九成新','生活用品','2号宿舍楼下','lamp',3],
+['宿舍小冰箱 迷你款',180,399,'八成新','生活用品','6号宿舍楼下','fridge',2],
+['折叠收纳箱 3个装',28,69,'全新','生活用品','快递站旁','box',5],
+['电热水壶 1.8L',30,89,'八五新','生活用品','4号宿舍楼下','kettle',3],
+['瑜伽垫 加厚防滑',32,79,'九成新','运动器材','体育馆门口','sport',3],
+['羽毛球拍 碳素单拍',68,169,'八成新','运动器材','羽毛球馆','sport',4],
+['篮球 室外耐磨 7号球',45,129,'七成新','运动器材','篮球场','sport',2],
+['哑铃一对 5kg',60,139,'九成新','运动器材','健身房门口','sport',4],
+['自行车 山地车 26寸',350,899,'七五新','运动器材','南门停车区','bike',2],
+['Switch OLED 白色 带健身环',1650,2599,'九成新','游戏设备','图书馆门口','game',4],
+['PS5 手柄 DualSense',320,529,'九五新','游戏设备','教学楼C座','game',4],
+['Xbox 无线手柄',260,459,'八五新','游戏设备','食堂一楼','game',1],
+['游戏耳机 头戴式带麦',85,229,'八成新','游戏设备','3号宿舍楼下','head',2],
+['牛仔外套 M码 宽松版',55,199,'九成新','服装','女生宿舍楼下','cloth',5],
+['卫衣 连帽加绒 L码',48,159,'八五新','服装','教学楼B座','cloth',5],
+['运动鞋 42码 轻便跑鞋',110,399,'八成新','服装','体育馆门口','shoe',3],
+['双肩包 大容量防水',65,189,'九成新','服装','图书馆门口','bag',1],
+['绿植 多肉组合盆栽',22,59,'全新','其他','花店旁空地','plant',5],
+['吉他 民谣41寸 入门款',280,699,'八成新','其他','音乐教室门口','guitar',3],
+['滑板 双翘板 送护具',95,259,'八成新','其他','广场台阶旁','sport',4],
+['保温杯 500ml 不锈钢',25,79,'九五新','生活用品','食堂二楼','cup',1],
+['Apple Watch SE 40mm',850,1999,'九成新','数码产品','图书馆门口','watch',1],
+['Kindle Paperwhite 11代',520,1068,'九五新','数码产品','自习室门口','book',3],
+['蓝牙音箱 便携防水',75,199,'八五新','数码产品','食堂一楼','head',2],
+['大学物理学 上下册',22,72,'八成新','教材书籍','教学楼B座','book',3],
+['概率论与数理统计',16,46,'七五新','教材书籍','教学楼A座大厅','book',5],
+['整学期教材打包 6本',88,320,'八成新','教材书籍','图书馆门口','box',2],
+['宿舍电风扇 USB款',28,79,'九成新','生活用品','4号宿舍楼下','fan',3],
+['人体工学椅 可调节',160,499,'八成新','生活用品','6号宿舍楼下','chair',2],
+['床上四件套 纯棉',60,189,'全新','生活用品','快递站旁','box',5],
+['乒乓球拍 横拍',42,128,'八五新','运动器材','体育馆门口','sport',4],
+['电动车 头盔 3C认证',38,119,'九成新','运动器材','南门停车区','other',2],
+['帐篷 双人速开',130,359,'八成新','运动器材','广场台阶旁','box',4],
+['Switch 游戏卡 塞尔达传说',240,399,'九五新','游戏设备','教学楼C座','game',4],
+['机械硬盘 1TB 移动款',210,429,'九成新','数码产品','计算机学院门口','box',1],
+['羽绒服 长款 M码',150,599,'八五新','服装','女生宿舍楼下','cloth',5],
+['棒球帽 刺绣款',20,79,'九成新','服装','食堂二楼','cloth',3],
+['帆布鞋 38码',45,199,'八成新','服装','体育馆门口','shoe',5],
+['尤克里里 23寸',120,329,'九成新','其他','音乐教室门口','guitar',3],
+['桌面收纳架 木质',26,69,'九五新','生活用品','2号宿舍楼下','box',1],
+['免费赠送：旧教材一箱',0,0,'七成新','教材书籍','图书馆门口','box',2],
+['以物换物：滑板换吉他配件',0,259,'八成新','其他','广场台阶旁','sport',4],
+['毕业清仓打包：宿舍全套',299,1200,'八成新','生活用品','6号宿舍楼下','box',2],
+['显示器支架 双屏款',70,199,'九成新','数码产品','5号宿舍楼下','monitor',1],
+['折叠自行车 20寸 通勤款',420,999,'八五新','运动器材','南门停车区','bike',2]];
+const SELLERS=['校易集管理员','小林同学','阿哲','一颗橙子','大卫','Emma'];
+const CATS=['全部','数码产品','教材书籍','生活用品','运动器材','游戏设备','服装','其他'];
+const CHANNELS=['推荐','最新','同校区','今日降价','毕业清仓','随便逛逛'];
+const ENTRIES=[['数码电子','phone','数码产品'],['教材书籍','book','教材书籍'],['宿舍生活','lamp','生活用品'],['校园出行','bike','运动器材'],['毕业清仓','box','毕业清仓'],['免费赠送','plant','免费'],['低价捡漏','other','捡漏'],['更多分类','bag','全部']];
+const HOT=['高等数学教材','二手自行车','iPad','机械键盘','宿舍好物','毕业清仓'];
+const KEY='campusgo_demo_v2';
+let db;
+function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
+ {id:1,title:'求购高等数学同济第七版',budget:'30 以内',who:'一颗橙子',school:'嘉兴南湖学院'},
+ {id:2,title:'求一辆二手自行车代步',budget:'300 以内',who:'Emma',school:'嘉兴南湖学院'},
+ {id:3,title:'求 Switch 健身环',budget:'200 以内',who:'大卫',school:'嘉兴学院'}],
+ settings:{theme:'dark',motion:'std'},seenSplash:false,channel:'推荐',cat:'全部'};}
+try{db=JSON.parse(localStorage.getItem(KEY))||seedDb();}catch(e){db=seedDb();}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}};
+const products=SEED.map((s,i)=>({id:i+1,title:s[0],price:s[1],orig:s[2],cond:s[3],cat:s[4],place:s[5],icon:s[6],seller:SELLERS[s[7]],school:i%7===6?'嘉兴学院':'嘉兴南湖学院',campus:i%5===4?'东校区':'主校区',status:i%13===12?'reserved':'on_sale',fav:3+((i*7)%40),views:40+((i*37)%600),h:150+((i*53)%110),drop:i%4===0,days:i%9}));
+let cur=null,lastScroll=0,searchQ='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||ICONS.other)+'</svg>';
+const grad=p=>{const g=GRADS[p.id%GRADS.length];return 'linear-gradient(140deg,'+g[0]+','+g[1]+')';};
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400);}
+function needLogin(){if(db.user)return false;toast('先一键登录 alice 再操作');login();return true;}
+function login(){db.user={name:'小林同学',account:'alice'};save();renderMe();toast('已登录 alice（演示账号）');}
+
+/* ---------- splash ---------- */
+(function(){
+ const sp=$('#splash');
+ $$('.splash-name span').forEach((el,i)=>el.style.setProperty('--i',i));
+ const cv=$('#splashCanvas'),ctx=cv.getContext('2d');let raf,parts=[];
+ function size(){cv.width=innerWidth;cv.height=innerHeight;
+  parts=Array.from({length:90},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2+.4}));}
+ size();
+ const t0=performance.now();
+ (function draw(now){const k=Math.min(1,(now-t0)/1200);ctx.clearRect(0,0,cv.width,cv.height);
+  parts.forEach(p=>{const x=p.x+(cv.width/2-p.x)*k*k,y=p.y+(cv.height/2-p.y)*k*k;
+   ctx.beginPath();ctx.arc(x,y,p.r,0,7);ctx.fillStyle='rgba(0,229,255,'+(.25+.6*k)+')';ctx.fill();});
+  if(k<1)raf=requestAnimationFrame(draw);})(t0);
+ function close(){cancelAnimationFrame(raf);sp.classList.add('gone');db.seenSplash=true;save();setTimeout(()=>sp.remove(),450);}
+ $('#skipSplash').onclick=close;
+ if(db.seenSplash||db.settings.motion==='reduce'){sp.remove();return;}
+ setTimeout(()=>{if(document.body.contains(sp))close();},1750);
+ window._replaySplash=()=>location.reload();
+})();
+/* stars */
+(function(){const cv=$('#stars'),ctx=cv.getContext('2d');
+ function draw(){cv.width=innerWidth;cv.height=innerHeight;ctx.clearRect(0,0,cv.width,cv.height);
+  for(let i=0;i<110;i++){ctx.beginPath();ctx.arc(Math.random()*cv.width,Math.random()*cv.height*.7,Math.random()*1.3,0,7);
+   ctx.fillStyle='rgba(190,225,255,'+(Math.random()*.7)+')';ctx.fill();}}
+ draw();addEventListener('resize',draw);})();
+
+/* ---------- home ---------- */
+$('#entries').innerHTML=ENTRIES.map((e,i)=>'<button class="entry" style="animation-delay:'+(i*40)+'ms" data-k="'+e[2]+'">'+svg(e[1])+'<span>'+e[0]+'</span></button>').join('');
+$('#entries').onclick=e=>{const b=e.target.closest('.entry');if(!b)return;const k=b.dataset.k;
+ if(k==='毕业清仓')setChannel('毕业清仓');
+ else if(k==='免费'){searchQ='免费';$('#search').value='免费';render();}
+ else if(k==='捡漏'){setChannel('今日降价');}
+ else{db.cat=k;$('#catFilter').value=k;save();render();}
+ document.querySelector('main').scrollIntoView({behavior:'smooth'});};
+$('#catFilter').innerHTML=CATS.map(c=>'<option>'+c+'</option>').join('');
+$('#catFilter').value=db.cat||'全部';
+$('#catFilter').onchange=e=>{db.cat=e.target.value;save();render();};
+$('#sortSel').onchange=render;$('#onlySale').onchange=render;
+$('#hotwords').innerHTML=HOT.map(h=>'<button>'+h+'</button>').join('');
+$('#hotwords').onclick=e=>{if(e.target.tagName!=='BUTTON')return;$('#search').value=e.target.textContent;searchQ=e.target.textContent;render();};
+let hotIdx=0;setInterval(()=>{hotIdx=(hotIdx+1)%HOT.length;$('#search').placeholder='搜索：'+HOT[hotIdx];},2800);
+let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.target.value.trim();
+ $('#clearSearch').hidden=!v;
+ const hits=v?products.filter(p=>p.title.includes(v)).slice(0,5):[];
+ const sg=$('#suggest');sg.hidden=!hits.length;
+ sg.innerHTML=hits.map(p=>'<button data-id="'+p.id+'">'+esc(p.title).replace(esc(v),'<b>'+esc(v)+'</b>')+' · ¥'+p.price+'</button>').join('');
+ deb=setTimeout(()=>{searchQ=v;render();},220);});
+$('#suggest').onclick=e=>{const b=e.target.closest('button');if(b)openDetail(+b.dataset.id);};
+$('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#suggest').hidden=true;$('#clearSearch').hidden=true;render();};
+
+const chBox=$('#channels');
+chBox.insertAdjacentHTML('beforeend',CHANNELS.map(c=>'<button data-c="'+c+'">'+c+'</button>').join(''));
+function moveIndicator(){const b=chBox.querySelector('button.active'),ind=chBox.querySelector('.indicator');
+ if(b){ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px';}}
+function setChannel(c){db.channel=c;save();
+ $$('#channels button').forEach(b=>b.classList.toggle('active',b.dataset.c===c));moveIndicator();
+ if(c==='随便逛逛'){openSwipe();return;} render();}
+chBox.onclick=e=>{const b=e.target.closest('button');if(b)setChannel(b.dataset.c);};
+
+function filtered(){
+ let list=products.slice();
+ if(db.cat&&db.cat!=='全部')list=list.filter(p=>p.cat===db.cat);
+ if(searchQ)list=list.filter(p=>(p.title+p.cat+p.place).includes(searchQ.replace('教材','')));
+ if($('#onlySale').checked)list=list.filter(p=>p.status==='on_sale');
+ if(db.channel==='同校区')list=list.filter(p=>p.campus==='主校区');
+ if(db.channel==='今日降价')list=list.filter(p=>p.drop);
+ if(db.channel==='毕业清仓')list=list.filter(p=>p.seller==='阿哲'||p.title.includes('清仓')||p.title.includes('打包'));
+ const s=$('#sortSel').value;
+ if(s==='low')list.sort((a,b)=>a.price-b.price);
+ else if(s==='high')list.sort((a,b)=>b.price-a.price);
+ else if(s==='drop')list.sort((a,b)=>(b.orig-b.price)-(a.orig-a.price));
+ else list.sort((a,b)=>a.days-b.days);
+ return list;}
+function render(){
+ const list=filtered();
+ $('#countLabel').textContent=list.length+' 件';
+ $('#empty').hidden=list.length>0;
+ $('#grid').innerHTML=list.map((p,i)=>{
+  const on=db.favs.includes(p.id);
+  return '<article class="card" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,10)*35+'ms" tabindex="0" aria-label="'+esc(p.title)+'">'
+  +'<div class="thumb" style="height:'+p.h+'px;background:'+grad(p)+'">'+svg(p.icon)
+  +'<span class="tag">'+p.cond+' · '+p.campus+'</span><span class="demo-tag">演示</span><span class="glare"></span>'
+  +'<button class="fav-mini'+(on?' on':'')+'" data-fav="'+p.id+'" aria-label="收藏">'+(on?'♥':'♡')+'</button></div>'
+  +'<div class="body"><h3>'+esc(p.title)+'</h3>'
+  +'<div class="price">'+(p.price?'¥'+p.price:'免费')+(p.orig?'<small>¥'+p.orig+'</small>':'')+'</div>'
+  +'<div class="meta"><span>'+p.seller+' ✓</span><span>'+(p.days===0?'今天':p.days+'天前')+' · ♥'+(p.fav+(on?1:0))+'</span></div>'
+  +(p.status==='reserved'?'<div class="meta"><span style="color:var(--price)">已预订</span></div>':'')
+  +'</div></article>';}).join('');
+ $$('#grid .card').forEach(card=>{
+  card.addEventListener('pointermove',e=>{if(db.settings.motion==='reduce'||e.pointerType!=='mouse')return;
+   const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   card.style.transform='perspective(700px) rotateY('+((x-.5)*10)+'deg) rotateX('+((.5-y)*10)+'deg) translateY(-3px)';
+   card.style.setProperty('--gx',x*100+'%');card.style.setProperty('--gy',y*100+'%');});
+  card.addEventListener('pointerleave',()=>card.style.transform='');
+  card.addEventListener('click',e=>{const f=e.target.closest('[data-fav]');
+   if(f){e.stopPropagation();toggleFav(+f.dataset.fav,f);return;}
+   openDetail(+card.dataset.id,card);});
+  let lp;card.addEventListener('pointerdown',()=>{lp=setTimeout(()=>toast('快捷菜单：收藏 / 分享 / 举报（演示）'),650);});
+  card.addEventListener('pointerup',()=>clearTimeout(lp));});
+}
+function particles(x,y){if(db.settings.motion==='reduce'||db.settings.motion==='eco')return;
+ for(let i=0;i<10;i++){const s=document.createElement('i');s.className='particle';
+  s.style.cssText='left:'+x+'px;top:'+y+'px;background:'+['#ff4d6d','#00e5ff','#8b5cf6','#ffd166'][i%4];
+  document.body.appendChild(s);const a=i/10*Math.PI*2,d=44+Math.random()*36;
+  s.animate([{transform:'translate(0,0) scale(1)',opacity:1},
+   {transform:'translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) scale(0)',opacity:0}],
+   {duration:620,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>s.remove();}}
+function toggleFav(id,el){if(needLogin())return;
+ const i=db.favs.indexOf(id);
+ if(i>=0){db.favs.splice(i,1);toast('已取消收藏');}
+ else{db.favs.push(id);toast('收藏成功，降价会提醒你');
+  if(el){const r=el.getBoundingClientRect();particles(r.left+r.width/2,r.top+r.height/2);}}
+ save();render();syncDetailFav();renderMe();}
+
+/* ---------- detail ---------- */
+function openDetail(id,cardEl){
+ cur=products.find(p=>p.id===id);if(!cur)return;
+ const show=()=>{const d=$('#detail');d.hidden=false;document.body.style.overflow='hidden';
+  $('#detailHero').style.background=grad(cur);
+  $('#detailHero').innerHTML=svg(cur.icon)+'<span class="demo-tag" style="top:64px">虚构演示商品</span>';
+  $('#detailBody').innerHTML='<span class="tag" style="position:static">'+cur.cat+' · '+cur.cond+'</span>'
+   +'<h2>'+esc(cur.title)+'</h2>'
+   +'<div class="price" style="font-size:30px">'+(cur.price?'¥'+cur.price:'免费')+(cur.orig?'<small>原价 ¥'+cur.orig+'</small>':'')+'</div>'
+   +'<p class="desc">学长学姐自用闲置，成色如实描述。支持校内公共场所面交验货，确认无误再付款；请勿提前转账或付定金。</p>'
+   +'<div class="kv"><div><small>学校 / 校区</small>'+cur.school+' · '+cur.campus+'</div>'
+   +'<div><small>面交地点</small>'+cur.place+'</div>'
+   +'<div><small>卖家</small>'+cur.seller+' ✓ 已认证</div>'
+   +'<div><small>浏览 / 收藏</small>'+cur.views+' / '+cur.fav+'</div></div>'
+   +'<button class="ghost wide" id="sellerMore">查看卖家其他在售商品</button>';
+  $('#sellerMore').onclick=()=>{closeDetail();searchQ='';$('#search').value='';db.channel='推荐';
+   $$('#channels button').forEach(b=>b.classList.toggle('active',b.dataset.c==='推荐'));moveIndicator();
+   $('#grid').innerHTML='';const mine=products.filter(p=>p.seller===cur.seller);
+   toast(cur.seller+' 共有 '+mine.length+' 件在售（演示）');render();};
+  syncDetailFav();d.scrollTop=0;};
+ if(cardEl&&db.settings.motion!=='reduce'){
+  const thumb=cardEl.querySelector('.thumb'),r=thumb.getBoundingClientRect();
+  const clone=document.createElement('div');clone.className='flip-clone';
+  clone.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;background:'+grad(cur);
+  document.body.appendChild(clone);
+  clone.animate([{transform:'none',borderRadius:'20px'},
+   {transform:'translate('+(innerWidth/2-r.left-r.width/2)+'px,'+(-r.top)+'px) scale('+(innerWidth/r.width)+','+(innerHeight*.46/r.height)+')',borderRadius:'0'}],
+   {duration:420,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>{clone.remove();show();};
+ }else show();
+}
+function syncDetailFav(){if(!cur)return;const on=db.favs.includes(cur.id);
+ const b=$('#favBtn');b.classList.toggle('on',on);b.firstChild.textContent=on?'♥':'♡';}
+function closeDetail(){$('#detail').hidden=true;document.body.style.overflow='';window.scrollTo(0,lastScroll);}
+$('#detailBack').onclick=closeDetail;
+$('#favBtn').onclick=e=>{if(cur)toggleFav(cur.id,e.currentTarget);};
+$('#shareBtn').onclick=()=>{const url=location.href.split('#')[0]+'#p'+(cur?cur.id:'');
+ if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('演示链接已复制'));else toast(url);};
+$('#detailHero').addEventListener('dblclick',e=>{if(!cur||db.favs.includes(cur.id))return;
+ const h=$('#flyHeart');h.hidden=false;h.style.left=e.clientX+'px';h.style.top=e.clientY+'px';
+ h.style.animation='none';void h.offsetWidth;h.style.animation='';
+ setTimeout(()=>h.hidden=true,920);toggleFav(cur.id,null);});
+$('#reserveBtn').onclick=()=>{if(needLogin()||!cur)return;
+ if(cur.status!=='on_sale'){toast('该商品已被预订');return;}
+ cur.status='reserved';db.orders.push({id:cur.id,price:cur.price,state:'待卖家确认'});save();
+ toast('预约已发送，面交地点：'+cur.place);render();closeDetail();};
+$('#chatBtn').onclick=()=>{if(cur)openChat(cur);};
+$('#bargainBtn').onclick=()=>{if(cur)openBargain(cur);};
+
+/* ---------- sheet helpers ---------- */
+function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').hidden=false;$('#scrim').hidden=false;}
+function closeSheet(){$('#sheet').hidden=true;$('#scrim').hidden=true;$('#publishMenu').hidden=true;$('#publishBtn').classList.remove('open');}
+$('#scrim').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(!$('#detail').hidden)closeDetail();}});
+
+function openBargain(p){if(needLogin())return;
+ let val=Math.round(p.price*.9);
+ openSheet('<h3>我要砍价</h3><p style="color:var(--sub)">'+esc(p.title)+' · 当前 ¥'+p.price+'</p>'
+  +'<div class="bargain-price" id="bp">¥'+val+'</div>'
+  +'<input type="range" id="br" min="'+Math.max(1,Math.round(p.price*.5))+'" max="'+p.price+'" value="'+val+'">'
+  +'<div class="quick"><button data-k=".95">九五折</button><button data-k=".9">九折</button><button data-k=".8">八折</button></div>'
+  +'<div class="chat-input"><input id="bnum" type="number" value="'+val+'"><button class="primary" id="bsend">发送报价</button></div>');
+ const sync=v=>{val=Math.max(1,Math.min(p.price,Math.round(v)||1));
+  $('#bp').textContent='¥'+val;$('#br').value=val;$('#bnum').value=val;};
+ $('#br').oninput=e=>sync(e.target.value);
+ $('#bnum').oninput=e=>sync(e.target.value);
+ $$('#sheet .quick button').forEach(b=>b.onclick=()=>sync(p.price*+b.dataset.k));
+ $('#bsend').onclick=()=>{closeSheet();openChat(p,val);};}
+function openChat(p,offer){if(needLogin())return;
+ const key='p'+p.id;db.chats[key]=db.chats[key]||[
+  {me:false,t:'你好，这个还在的，成色和描述一致。'}];
+ if(offer)db.chats[key].push({me:true,t:'我出价 ¥'+offer+'，今天可以面交吗？',offer:offer});
+ save();
+ const draw=()=>{$('#chatlog').innerHTML=db.chats[key].map(m=>
+   m.offer?'<div class="offer-card">报价卡片<br><b>¥'+m.offer+'</b><br><small>'+(m.state||'等待卖家确认')+'</small></div>'
+   :'<div class="bubble'+(m.me?' me':'')+'">'+esc(m.t)+'</div>').join('');
+  $('#chatlog').scrollTop=1e6;};
+ openSheet('<h3>'+p.seller+' · '+esc(p.title)+'</h3><p style="color:var(--price);font-weight:700">¥'+p.price+' · '+p.place+'</p>'
+  +'<div class="chatlog" id="chatlog"></div>'
+  +'<div class="quick" style="justify-content:flex-start;flex-wrap:wrap">'
+  +['你好，这个还在吗？','可以便宜一点吗？','什么时候方便面交？','在哪个校区？'].map(q=>'<button>'+q+'</button>').join('')+'</div>'
+  +'<div class="chat-input"><input id="cinput" placeholder="发消息…"><button class="primary" id="csend">发送</button></div>');
+ draw();
+ const send=t=>{if(!t.trim())return;db.chats[key].push({me:true,t:t});save();draw();
+  setTimeout(()=>{db.chats[key].push({me:false,t:'可以的，'+p.place+'见，到了发我消息。'});save();draw();},800);};
+ $('#csend').onclick=()=>{send($('#cinput').value);$('#cinput').value='';};
+ $('#cinput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#csend').click();});
+ $$('#sheet .quick button').forEach(b=>b.onclick=()=>send(b.textContent));
+ if(offer)setTimeout(()=>{const m=db.chats[key].find(x=>x.offer===offer&&!x.state);
+  if(m){m.state='卖家已接受 · 预约按 ¥'+offer+' 成交';p.status='reserved';
+   db.orders.push({id:p.id,price:offer,state:'已预订（议价价）'});save();draw();render();
+   toast('卖家接受报价，订单金额 ¥'+offer);}},1600);}
+
+/* ---------- swipe 随便逛逛 ---------- */
+function openSwipe(){
+ let pool=products.filter(p=>p.status==='on_sale'),idx=0,history=[];
+ const cardHtml=(p,depth)=>'<div class="swipe-card" data-id="'+p.id+'" style="transform:scale('+(1-depth*.05)+') translateY('+(depth*14)+'px);opacity:'+(1-depth*.25)+';z-index:'+(10-depth)+'">'
+  +'<div class="thumb" style="background:'+grad(p)+'">'+svg(p.icon)+'<span class="stamp like">收藏 ♥</span><span class="stamp skip">跳过</span></div>'
+  +'<div class="body"><h3>'+esc(p.title)+'</h3><div class="price">¥'+p.price+'<small>¥'+p.orig+'</small></div>'
+  +'<div class="meta"><span>'+p.cond+' · '+p.campus+'</span><span>'+p.seller+'</span></div></div></div>';
+ function draw(){const wrap=$('#swipeWrap');if(!wrap)return;
+  wrap.innerHTML=[0,1,2].map(d=>pool[idx+d]?cardHtml(pool[idx+d],d):'').join('')
+   ||'<div class="empty glass">逛完了，点撤销可以回看上一件。</div>';
+  $('#swipeCount').textContent=Math.min(idx+1,pool.length)+' / '+pool.length;
+  bindTop();}
+ function bindTop(){const el=$('#swipeWrap .swipe-card');if(!el)return;
+  let sx=0,sy=0,drag=false;
+  el.addEventListener('pointerdown',e=>{drag=true;sx=e.clientX;sy=e.clientY;el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+   el.style.transform='translate('+dx+'px,'+dy*.4+'px) rotate('+dx/18+'deg)';
+   el.querySelector('.like').style.opacity=Math.max(0,dx/90);
+   el.querySelector('.skip').style.opacity=Math.max(0,-dx/90);});
+  el.addEventListener('pointerup',e=>{drag=false;const dx=e.clientX-sx;
+   if(Math.abs(dx)>90){act(dx>0?'like':'skip');}
+   else if(Math.abs(dx)<8&&Math.abs(e.clientY-sy)<8){closeSheet();openDetail(+el.dataset.id);}
+   else{el.style.transition='transform .4s cubic-bezier(.22,1.36,.36,1)';el.style.transform='';}});}
+ function act(kind){const p=pool[idx];if(!p)return;history.push(idx);
+  if(kind==='like'&&!db.favs.includes(p.id)){db.favs.push(p.id);save();toast('已收藏：'+p.title);}
+  idx++;draw();}
+ openSheet('<h3>随便逛逛 <small id="swipeCount" style="color:var(--sub)"></small></h3>'
+  +'<div class="swipe-wrap" id="swipeWrap"></div>'
+  +'<div class="swipe-actions"><button id="swSkip" aria-label="跳过">✕</button>'
+  +'<button id="swUndo" aria-label="撤销">↩</button><button id="swLike" aria-label="收藏">♥</button></div>'
+  +'<p style="text-align:center;color:var(--sub);margin-top:10px">左滑跳过 · 右滑收藏 · 点击看详情，不会自动下单</p>');
+ draw();
+ $('#swSkip').onclick=()=>act('skip');$('#swLike').onclick=()=>act('like');
+ $('#swUndo').onclick=()=>{if(history.length){idx=history.pop();draw();}};}
+
+/* ---------- wants / messages / me ---------- */
+function renderWants(){$('#wantList').innerHTML=db.wants.map(w=>
+ '<div class="row-card glass"><div class="thumb" style="background:linear-gradient(140deg,#3478ff,#8b5cf6)">'+svg('book')+'</div>'
+ +'<div><b>'+esc(w.title)+'</b><p>'+w.who+' · '+w.school+'</p></div>'
+ +'<div class="sp"><span class="price" style="font-size:16px">'+esc(w.budget)+'</span><br><button class="ghost" data-reply="'+w.id+'">带商品回复</button></div></div>').join('');
+ $$('#wantList [data-reply]').forEach(b=>b.onclick=()=>{if(needLogin())return;toast('已把你的在售商品发给求购同学（演示）');});}
+$('#addWant').onclick=()=>{if(needLogin())return;
+ openSheet('<h3>发布求购</h3><div class="chat-input"><input id="wantTitle" placeholder="想要什么？如：二手显示器">'
+  +'<input id="wantBudget" placeholder="预算" style="max-width:110px"></div>'
+  +'<button class="primary wide" id="wantSubmit">发布</button>');
+ $('#wantSubmit').onclick=()=>{const t=$('#wantTitle').value.trim();if(!t){toast('先写想要的商品');return;}
+  db.wants.unshift({id:Date.now(),title:t,budget:($('#wantBudget').value.trim()||'面议'),who:db.user.name,school:'嘉兴南湖学院'});
+  save();closeSheet();renderWants();toast('求购已发布，匹配到会站内提醒');};};
+function renderChats(){const keys=Object.keys(db.chats);
+ $('#msgDot').hidden=!keys.length;$('#msgDot').textContent=keys.length||'';
+ $('#chatList').innerHTML=keys.length?keys.map(k=>{const p=products.find(x=>'p'+x.id===k);
+  const last=db.chats[k][db.chats[k].length-1];
+  return '<div class="row-card glass" data-chat="'+p.id+'"><div class="thumb" style="background:'+grad(p)+'">'+svg(p.icon)+'</div>'
+  +'<div><b>'+p.seller+'</b><p>'+esc(last.t||('报价 ¥'+last.offer))+'</p></div>'
+  +'<div class="sp"><span class="price" style="font-size:16px">¥'+p.price+'</span></div></div>';}).join('')
+ :'<div class="empty glass">还没有聊天，去商品详情点「沟通」试试。</div>';
+ $$('#chatList [data-chat]').forEach(el=>el.onclick=()=>openChat(products.find(p=>p.id===+el.dataset.chat)));}
+function renderMe(){const u=db.user;
+ $('#nick').textContent=u?u.name:'游客';
+ $('#avatar').textContent=u?u.name[0]:'客';
+ $('#profileSub').textContent=u?'嘉兴南湖学院 · 主校区':'登录后体验收藏、议价与发布';
+ $('#authBadge').textContent=u?'✓ 学生认证（演示）':'未登录';
+ $('#loginBtn').textContent=u?u.name:'一键登录 alice';
+ const done=db.orders.length;
+ $('#stats').innerHTML=[[db.favs.length,'收藏'],[done,'预约订单'],[products.filter(p=>p.seller==='小林同学').length,'在售'],[5,'收到评价']]
+  .map(s=>'<div><b>'+s[0]+'</b><span>'+s[1]+'</span></div>').join('');
+ $('#meMenu').innerHTML=['我的收藏','我的预约','我的求购','毕业清仓','黑名单','意见反馈']
+  .map(m=>'<button data-m="'+m+'">'+m+'<span>›</span></button>').join('');
+ $$('#meMenu button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
+  if(m==='我的收藏'){setPage('home');db.channel='推荐';searchQ='';
+   const favs=products.filter(p=>db.favs.includes(p.id));
+   toast(favs.length?'你收藏了 '+favs.length+' 件商品':'还没有收藏');render();}
+  else if(m==='毕业清仓')setChannel('毕业清仓'),setPage('home');
+  else toast(m+'（演示）');});
+ $$('#themeSeg button').forEach(b=>b.classList.toggle('active',b.dataset.v===db.settings.theme));
+ $$('#motionSeg button').forEach(b=>b.classList.toggle('active',b.dataset.v===db.settings.motion));}
+function applySettings(){const t=db.settings.theme;
+ const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+ document.body.classList.toggle('light',!dark);
+ document.body.dataset.motion=db.settings.motion;}
+$('#themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ db.settings.theme=b.dataset.v;save();applySettings();renderMe();};
+$('#motionSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ db.settings.motion=b.dataset.v;save();applySettings();renderMe();toast('动效等级已切换');};
+$('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
+$('#resetData').onclick=()=>{localStorage.removeItem(KEY);location.reload();};
+$('#loginBtn').onclick=()=>{if(db.user){setPage('me');}else login();};
+$('#schoolBtn').onclick=()=>openSheet('<h3>选择学校</h3>'
+ +['嘉兴南湖学院','嘉兴学院','嘉兴职业技术学院','浙江传媒学院','杭州电子科技大学','浙江大学']
+  .map(s=>'<button class="ghost wide" data-school="'+s+'">'+s+'</button>').join(''));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-school]');
+ if(b){$('#schoolBtn').textContent=b.dataset.school+' ▾';closeSheet();toast('已切换到 '+b.dataset.school+'（演示商品以南湖学院为主）');}});
+
+/* ---------- dock / publish ---------- */
+function setPage(name){$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+ $$('#dock button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+ movePill();window.scrollTo({top:0,behavior:'smooth'});
+ if(name==='want')renderWants();if(name==='msg')renderChats();if(name==='me')renderMe();}
+function movePill(){const b=$('#dock button.active'),pill=$('#dockPill');if(!b)return;
+ pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px';}
+$$('#dock button[data-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
+$('#publishBtn').onclick=()=>{const m=$('#publishMenu'),open=m.hidden;
+ m.hidden=!open;$('#scrim').hidden=!open;$('#publishBtn').classList.toggle('open',open);};
+$('#publishMenu').onclick=e=>{const c=e.target.closest('.pm-card');if(!c)return;closeSheet();
+ if(needLogin())return;const act=c.dataset.act;
+ if(act==='want'){setPage('want');$('#addWant').click();}
+ else if(act==='clear'){setChannel('毕业清仓');setPage('home');toast('毕业清仓专区（演示）');}
+ else openSheet('<h3>发布闲置（演示）</h3><div class="chat-input"><input id="pubTitle" placeholder="商品标题">'
+  +'<input id="pubPrice" type="number" placeholder="价格" style="max-width:110px"></div>'
+  +'<button class="primary wide" id="pubSubmit">提交审核</button>');
+ const ps=$('#pubSubmit');if(ps)ps.onclick=()=>{const t=$('#pubTitle').value.trim();
+  if(!t){toast('先写商品标题');return;}
+  products.unshift({id:Date.now(),title:t,price:+$('#pubPrice').value||0,orig:0,cond:'九成新',cat:'其他',
+   place:'图书馆门口',icon:'box',seller:db.user.name,school:'嘉兴南湖学院',campus:'主校区',
+   status:'on_sale',fav:0,views:1,h:180,drop:false,days:0});
+  closeSheet();setPage('home');render();toast('发布成功（演示，已上架）');};};
+let lastY=0;addEventListener('scroll',()=>{const y=scrollY;
+ if($('#detail').hidden)lastScroll=y;
+ $('#dock').classList.toggle('hide',y>lastY+8&&y>320);
+ if(y<lastY-4)$('#dock').classList.remove('hide');lastY=y;},{passive:true});
+addEventListener('resize',()=>{movePill();moveIndicator();});
+
+/* init */
+applySettings();render();renderWants();renderChats();renderMe();
+requestAnimationFrame(()=>{movePill();moveIndicator();});
