@@ -188,10 +188,10 @@ $('#entries').onclick=e=>{const b=e.target.closest('.entry');if(!b)return;const 
  document.querySelector('main').scrollIntoView({behavior:'smooth'});};
 let sortVal='new';
 const SORTS=[['new','最新发布'],['low','价格从低到高'],['high','价格从高到低'],['drop','降价幅度']];
-function renderCats(){$('#catChips').innerHTML='<span id="catPill" aria-hidden="true"></span>'+CATS.map(c=>'<button role="tab" data-cat="'+c+'" class="'+(db.cat===c?'active':'')+'">'+c+'</button>').join('');requestAnimationFrame(moveCatPill);}
+function renderCats(){$('#catChips').innerHTML='<span id="catPill" aria-hidden="true"></span>'+CATS.map(c=>'<button role="tab" aria-selected="'+(db.cat===c)+'" data-cat="'+c+'" class="'+(db.cat===c?'active':'')+'">'+c+'</button>').join('');requestAnimationFrame(moveCatPill);}
 function moveCatPill(){const box=$('#catChips'),b=box.querySelector('button.active'),pill=$('#catPill');if(!b||!pill)return;const from=parseFloat(pill.dataset.x||b.offsetLeft),to=b.offsetLeft;pill.dataset.x=to;pill.style.width=b.offsetWidth+'px';pill.style.transform='translateX('+to+'px) scaleX('+(1+Math.min(.35,Math.abs(to-from)/300))+')';clearTimeout(pill._t);pill._t=setTimeout(()=>pill.style.transform='translateX('+to+'px) scaleX(1)',320);b.scrollIntoView({block:'nearest',inline:'center',behavior:db.settings.motion==='reduce'?'auto':'smooth'});}
 $('#catChips').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;
- db.cat=b.dataset.cat;save();$$('#catChips button').forEach(x=>x.classList.toggle('active',x===b));moveCatPill();buzz(10);render();};
+ db.cat=b.dataset.cat;save();$$('#catChips button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-selected',x===b);});moveCatPill();buzz(10);render();};
 $('#sortBtn').onclick=()=>openSheet('<h3>排序方式</h3>'+SORTS.map(s=>
  '<button class="ghost wide" data-sort="'+s[0]+'">'+(sortVal===s[0]?'✓ ':'')+s[1]+'</button>').join(''));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;
@@ -207,11 +207,11 @@ $('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch'
  cancel.onclick=()=>{inp.value='';searchQ='';$('#clearSearch').hidden=true;hero.classList.remove('searching');cancel.hidden=true;inp.blur();render();};})();
 
 const chBox=$('#channels');
-chBox.insertAdjacentHTML('beforeend',CHANNELS.map(c=>'<button data-c="'+c+'">'+c+'</button>').join(''));
+chBox.insertAdjacentHTML('beforeend',CHANNELS.map(c=>'<button data-c="'+c+'" aria-pressed="'+(db.channel===c)+'" class="'+(db.channel===c?'active':'')+'">'+c+'</button>').join(''));/* 首屏恢复已保存频道高亮+指示条 */
 function moveIndicator(){const b=chBox.querySelector('button.active'),ind=chBox.querySelector('.indicator');/* MotionLab nav/indicator 动态指示条 */ind.classList.add('stretch');setTimeout(()=>ind.classList.remove('stretch'),380);
  if(b){ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px';}}
 function setChannel(c){db.channel=c;save();
- $$('#channels button').forEach(b=>b.classList.toggle('active',b.dataset.c===c));moveIndicator();
+ $$('#channels button').forEach(b=>{const on=b.dataset.c===c;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});moveIndicator();
  if(c==='随便逛逛'){openSwipe();return;} render();}
 chBox.onclick=e=>{const b=e.target.closest('button');if(b)setChannel(b.dataset.c);};
 
@@ -229,7 +229,7 @@ function filtered(){
  if(s==='low')list.sort((a,b)=>a.price-b.price);
  else if(s==='high')list.sort((a,b)=>b.price-a.price);
  else if(s==='drop')list.sort((a,b)=>(b.orig-b.price)-(a.orig-a.price));
- else list.sort((a,b)=>a.days-b.days);
+ else if(db.channel==='最新'||s==='new')list.sort((a,b)=>a.days-b.days); /* 最新频道强制按发布时间 */
  return list;}
 let shown=20;const PAGE=20;
 /* MotionLab load/skeleton 骨架屏 */
@@ -256,7 +256,7 @@ function renderInner(keep){
   return '<article class="card" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,12)*50+'ms" tabindex="0" aria-label="'+esc(p.title)+'">'
   +'<div class="thumb" style="height:'+p.h+'px;background:'+grad(p)+'">'+thumbImg(p.icon)
   +'<span class="tag">'+p.cond+' · '+p.campus+'</span><span class="demo-tag">演示</span><span class="glare"></span>'
-  +'<button class="fav-mini'+(on?' on':'')+'" data-fav="'+p.id+'" aria-label="收藏">'+(on?'♥':'♡')+'</button></div>'
+  +'<button class="fav-mini'+(on?' on':'')+'" data-fav="'+p.id+'" aria-pressed="'+on+'" aria-label="收藏 '+esc(p.title)+'">'+(on?'♥':'♡')+'</button></div>'
   +'<div class="body"><h3>'+esc(p.title)+'</h3>'
   +'<div class="price">'+(p.price?'¥'+p.price:'免费')+(p.orig?'<small>¥'+p.orig+'</small>':'')+'</div>'
   +'<div class="meta"><span>'+p.seller+' ✓</span><span>'+(p.days===0?'今天':p.days+'天前')+' · ♥<span data-fav-count="'+p.id+'">'+(p.fav+(on?1:0))+'</span>'+'</span></div>'
@@ -298,7 +298,7 @@ function toggleFav(id,el){if(needLogin())return;
  save();
  /* MotionLab button/heart + button/like：只更新收藏按钮与计数，不整体重绘列表 */
  const p=products.find(x=>x.id===id),on=db.favs.includes(id);
- $$('[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle('on',on);b.textContent=on?'♥':'♡';
+ $$('[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=on?'♥':'♡';
   b.classList.remove('heart-pop','fav-morph');void b.offsetWidth;b.classList.add('heart-pop','fav-morph');});/* 收藏空心→实心形变 */
  if(p)$$('[data-fav-count="'+id+'"]').forEach(el=>el.textContent=p.fav+(on?1:0));
  syncDetailFav();renderMe();}
@@ -319,7 +319,7 @@ function openDetail(id,cardEl){
    +'<div><small>浏览 / 收藏</small>'+cur.views+' / '+cur.fav+'</div></div>'
    +'<button class="ghost wide" id="sellerMore">查看卖家其他在售商品</button>';
   $('#sellerMore').onclick=()=>{closeDetail();searchQ='';$('#search').value='';db.channel='推荐';
-   $$('#channels button').forEach(b=>b.classList.toggle('active',b.dataset.c==='推荐'));moveIndicator();
+   $$('#channels button').forEach(b=>{const on=b.dataset.c==='推荐';b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});moveIndicator();
    $('#grid').innerHTML='';const mine=products.filter(p=>p.seller===cur.seller);
    toast(cur.seller+' 共有 '+mine.length+' 件在售（演示）');render();};
   syncDetailFav();syncReserveBtn();d.scrollTop=0;
@@ -335,7 +335,7 @@ function openDetail(id,cardEl){
  }else show();
 }
 function syncDetailFav(){if(!cur)return;const on=db.favs.includes(cur.id);
- const b=$('#favBtn');b.classList.toggle('on',on);b.textContent=on?'♥':'♡';b.classList.remove('fav-morph');void b.offsetWidth;if(on)b.classList.add('fav-morph');}
+ const b=$('#favBtn');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=on?'♥':'♡';b.classList.remove('fav-morph');void b.offsetWidth;if(on)b.classList.add('fav-morph');}
 function syncReserveBtn(){const b=$('#reserveBtn');if(!cur)return;
  if(cur.status!=='on_sale'){b.disabled=true;b.textContent='已预订';}
  else if(db.user&&cur.seller===db.user.name){b.disabled=true;b.textContent='我发布的';}
@@ -519,8 +519,8 @@ function renderMe(){const u=db.user;
    toast(favs.length?'你收藏了 '+favs.length+' 件商品':'还没有收藏');render();}
   else if(m==='毕业清仓')setChannel('毕业清仓'),setPage('home');
   else toast(m+'（演示）');});
- $$('#themeSeg button').forEach(b=>b.classList.toggle('active',b.dataset.v===db.settings.theme));
- $$('#motionSeg button').forEach(b=>b.classList.toggle('active',b.dataset.v===db.settings.motion));if(typeof renderSettingsExtra==='function')renderSettingsExtra();}
+ $$('#themeSeg button').forEach(b=>{const on=b.dataset.v===db.settings.theme;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
+ $$('#motionSeg button').forEach(b=>{const on=b.dataset.v===db.settings.motion;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});if(typeof renderSettingsExtra==='function')renderSettingsExtra();}
 let settingsInit=false;
 function applySettings(){const t=db.settings.theme;
  if(settingsInit&&db.settings.motion!=='reduce'){document.documentElement.classList.add('theme-anim');
@@ -534,7 +534,7 @@ $('#themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.theme=b.dataset.v;save();applySettings();renderMe();};
 $('#motionSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.motion=b.dataset.v;db.motionTouched=true;save();applySettings();renderMe();toast('动效等级已切换');};
-function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.settings.vibrate!==false;vt.classList.toggle('on',on);vt.setAttribute('aria-checked',on);}const sp=String(db.settings.speed||1);$$('#speedSeg button').forEach(b=>b.classList.toggle('active',b.dataset.v===sp));document.documentElement.style.setProperty('--speed',sp);}
+function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.settings.vibrate!==false;vt.classList.toggle('on',on);vt.setAttribute('aria-checked',on);}const sp=String(db.settings.speed||1);$$('#speedSeg button').forEach(b=>{const on=b.dataset.v===sp;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});document.documentElement.style.setProperty('--speed',sp);}
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
@@ -555,7 +555,7 @@ function setPage(name){const dir=PAGE_ORDER.indexOf(name)>=PAGE_ORDER.indexOf(cu
  $$('.page').forEach(p=>{const on=p.id==='page-'+name;p.classList.toggle('active',on);
   if(on){p.classList.remove('from-right','from-left');void p.offsetWidth;
    p.classList.add(dir>0?'from-right':'from-left');}});/* 页面方向滑动：去右从右来、回左从左来 */
- $$('#dock button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+ $$('#dock button[data-page]').forEach(b=>{const on=b.dataset.page===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
  buzz(10);movePill();window.scrollTo({top:0,behavior:'smooth'});
  if(name==='want')renderWants();if(name==='msg')renderChats();if(name==='me')renderMe();}
 function movePill(){const b=$('#dock button.active'),pill=$('#dockPill');if(!b)return;

@@ -575,3 +575,17 @@ body[data-motion="reduce"] .empty-art,body[data-motion="eco"] .empty-art{animati
 --td-font-size-s:12.5px;--td-font-size-base:14px;--td-font-size-l:17px;--td-font-size-xl:23px}
 /* 迁移说明：本站未用 CSS 多列 columns / dvh / mix-blend-mode / inline 布局（行内元素均 flex/inline-flex），
    瀑布流为 JS 双列分配，迁移小程序可换 Skyline grid-view type="masonry"；高度用 vh+safe-area，迁移换 rpx/100vh。 */
+
+/* ===== 持续打磨 2026-12-28 01:56：无障碍焦点 + 320 窄屏 ===== */
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
+.card:focus-visible{outline-offset:-2px}
+#dock button:focus-visible,.seg button:focus-visible,.chip-row button:focus-visible{outline-color:#fff;box-shadow:0 0 0 4px rgba(56,189,248,.55)}
+@media(max-width:340px){
+ main{padding-left:10px;padding-right:10px}
+ #detailBar{gap:4px;padding:6px;width:calc(100vw - 12px)}
+ #detailBar button{min-width:40px;padding:10px 6px;font-size:13px}
+ #detailBar .icon-only{flex:0 0 42px;font-size:18px}
+ #dock button{width:46px}
+ .school-pill{max-width:30vw}
+ .seg button{font-size:12px;padding:8px 0}
+ .hero{padding-left:14px;padding-right:14px}}

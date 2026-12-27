@@ -144,3 +144,13 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 - 验收：node --check app.js 通过，manifest.json 合法，--td-* 别名在位，grep 无 dvh/mix-blend/只看在售/publishMenu/hotwords 残留；演示站与小程序源码两仓库均与 origin/main 同步无未提交改动；GitHub Pages https://jk1186439-dotcom.github.io/campusgo-demo/ 返回 200。
 - 未解决：真机 375/320 截图、手势帧率未验证（无设备环境），待用户手机复核。
 - 本迭代 cron 按约定删除。
+
+## 持续打磨 01:56 无障碍+320+频道bug（2026-12-28）
+备份：index.prev.html / style.prev.css / app.prev.js（本轮开始时覆盖）
+- 修真bug：频道按钮首屏无 active，指示条不显示、已保存频道不高亮；创建时按 db.channel 恢复。最新频道此前无效，现强制按发布时间排序。
+- 无障碍：搜索/排序 aria-label、件数 aria-live、toast role=status、详情/弹层 role=dialog aria-modal、分类 aria-selected、频道/收藏/主题/动效/速度 aria-pressed 同步、底栏 aria-current、收藏标签带商品名、:focus-visible 焦点环。
+- 320 窄屏（≤340）：详情底栏收紧防溢出、底栏按钮 46px、学校 pill 30vw、seg 字号收紧、主区内距 10px。
+- 约束保持：默认浅色、学校顶栏、搜索无推荐、分类一行排序在下、无只看在售、发布直达。
+### 自检
+- node --check app.js 通过；本地 http /、index.html、style.css、app.js、manifest.json、favicon.svg 均 200；grep 无只看在售/publishMenu/hotwords 残留。
+- 未真机验证（读屏/320截图无设备环境）。
