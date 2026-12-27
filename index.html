@@ -4,14 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>校易集 CampusGo V2.0 · 未来科技版演示</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef4ff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#050816">
+<script>/* 首帧主题：渲染前按 storage 决定，避免先深后浅闪烁（迁移小程序时对应 app.js onLaunch 读 storage） */
+(function(){var t='light';try{var db=JSON.parse(localStorage.getItem('campusgo_demo_v2')||'{}');
+t=(db.settings&&db.settings.theme)||'light';}catch(e){}
+var dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 <meta name="description" content="校易集 CampusGo 校园二手交易演示：液态玻璃、极光背景、议价聊天、随便逛逛。虚构演示数据。">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<div id="aurora" aria-hidden="true"><i></i><i></i><i></i><canvas id="stars"></canvas></div>
+<body class="light">
+<div id="aurora" aria-hidden="true"><i></i><i></i><i></i><div id="stars"></div></div>
 
 <div id="splash" role="dialog" aria-label="启动动画">
-  <canvas id="splashCanvas"></canvas>
   <div class="splash-logo">校</div>
   <div class="splash-name"><span>C</span><span>a</span><span>m</span><span>p</span><span>u</span><span>s</span><span>G</span><span>o</span></div>
   <p>校易集 · 未来科技版</p>
@@ -20,15 +26,16 @@
 
 <header id="topbar">
   <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.0</small></div></div>
-  <button id="schoolBtn" class="glass-chip">嘉兴南湖学院 ▾</button>
-  <button id="loginBtn" class="glass-chip accent">一键登录 alice</button>
+  <button id="loginBtn" class="avatar-btn" aria-label="登录 / 我的">客</button>
 </header>
 
 <main id="app">
+  <!-- 页面：首页（迁移时拆为独立小程序页面） -->
   <section class="page active" id="page-home">
     <div class="hero glass">
       <h1>校园闲置，<em>未来流转</em></h1>
       <p>56 件虚构演示商品 · 线下面交 · 不接入真实支付</p>
+      <button id="schoolBtn" class="glass-chip">📍 嘉兴南湖学院 ▾</button>
       <div class="searchbox">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="search" type="search" placeholder="搜索：高等数学教材" autocomplete="off">
@@ -40,11 +47,8 @@
     <nav class="entries" id="entries"></nav>
     <div class="channels" id="channels"><div class="indicator"></div></div>
     <div class="toolbar">
-      <select id="catFilter" aria-label="分类"></select>
-      <select id="sortSel" aria-label="排序">
-        <option value="new">最新发布</option><option value="low">价格从低到高</option>
-        <option value="high">价格从高到低</option><option value="drop">降价幅度</option>
-      </select>
+      <div class="chip-row" id="catChips" role="tablist" aria-label="分类"></div>
+      <button class="chip-btn" id="sortBtn">最新发布 ▾</button>
       <label class="switch-wrap"><input type="checkbox" id="onlySale" checked><span></span>只看在售</label>
       <span id="countLabel"></span>
     </div>
@@ -52,17 +56,20 @@
     <div id="empty" class="empty glass" hidden>没有找到商品，换个关键词试试。</div>
   </section>
 
+  <!-- 页面：求购 -->
   <section class="page" id="page-want">
     <h2 class="page-title">求购广场</h2>
     <div id="wantList"></div>
     <button class="primary wide" id="addWant">发布求购</button>
   </section>
 
+  <!-- 页面：消息 -->
   <section class="page" id="page-msg">
     <h2 class="page-title">消息</h2>
     <div id="chatList"></div>
   </section>
 
+  <!-- 页面：我的 -->
   <section class="page" id="page-me">
     <div class="profile glass">
       <div class="avatar-ring"><div class="avatar" id="avatar">林</div></div>
@@ -91,6 +98,7 @@
   <button data-page="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>我的</span></button>
 </nav>
 
+<!-- 页面：发布（菜单） -->
 <div id="publishMenu" hidden>
   <div class="pm-card" data-act="idle"><b>发布闲置</b><small>数码 · 教材 · 宿舍好物</small></div>
   <div class="pm-card" data-act="want"><b>发布求购</b><small>说出预算，等同学回应</small></div>
@@ -98,15 +106,15 @@
 </div>
 <div id="scrim" hidden></div>
 
+<!-- 页面：详情 -->
 <div id="detail" hidden>
   <button id="detailBack">‹ 返回</button>
   <div id="detailHero"></div>
   <div id="detailBody" class="glass"></div>
   <div id="detailBar" class="glass">
-    <button id="favBtn">♡<span>收藏</span></button>
-    <button id="shareBtn">↗<span>分享</span></button>
-    <button id="bargainBtn" class="warn">砍价</button>
-    <button id="chatBtn">沟通</button>
+    <button id="favBtn" class="icon-only" aria-label="收藏">♡</button>
+    <button id="shareBtn" class="icon-only" aria-label="分享">↗</button>
+    <button id="chatBtn">沟通 · 砍价</button>
     <button id="reserveBtn" class="primary">预约面交</button>
   </div>
 </div>
