@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.0 演示站 — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V2.1 本地预览（商业级移动端，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、
@@ -95,8 +95,13 @@ const SEED=[
 ['折叠自行车 20寸 通勤款',420,999,'八五新','运动器材','南门停车区','bike',2]];
 const SELLERS=['校易集管理员','小林同学','阿哲','一颗橙子','大卫','Emma'];
 const CATS=['全部','数码产品','教材书籍','生活用品','运动器材','游戏设备','服装','其他'];
-const CHANNELS=['推荐','最新','同校区','今日降价','毕业清仓','随便逛逛'];
-const ENTRIES=[['数码电子','phone','数码产品'],['教材书籍','book','教材书籍'],['宿舍生活','lamp','生活用品'],['校园出行','bike','运动器材'],['毕业清仓','box','毕业清仓'],['免费赠送','plant','免费'],['低价捡漏','other','捡漏'],['更多分类','bag','全部']];
+const CHANNELS=['推荐','最新','同校区','今日降价','毕业清仓','免费赠送','低价捡漏','随便逛逛'];
+const ENTRIES=[['教材','book','教材书籍'],['数码','phone','数码产品'],['宿舍','lamp','生活用品'],['出行','bike','运动器材'],['全部分类','bag','全部']];
+const ALIAS={'高数':'高等数学','线代':'线性代数','单车':'自行车','耳麦':'耳机','充电头':'充电宝',
+ '电脑':'显示器 键盘','手机':'iPad Apple','课本':'教材','书':'教材书籍','宿舍':'生活用品 台灯 收纳',
+ '出行':'自行车 电动车 头盔','健身':'哑铃 瑜伽垫 篮球','游戏机':'Switch PS5 Xbox','包':'双肩包',
+ '鞋':'运动鞋 帆布鞋','衣服':'卫衣 外套 羽绒服','免费':'免费赠送','清仓':'毕业清仓打包'};
+const FILTERS={min:'',max:'',campus:'',cond:'',course:'',major:'',grade:'',version:'',isbn:'',notes:''};
 const KEY='campusgo_demo_v2';
 let db;
 function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
@@ -126,7 +131,7 @@ const buzz=ms=>{try{if(db.settings.motion!=='reduce'&&db.settings.vibrate!==fals
 function shake(el){if(!el)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');el.focus&&el.focus();}
 function successBtn(btn,text,cb){if(!btn){cb&&cb();return;}const old=btn.innerHTML;btn.disabled=true;btn.classList.add('btn-success');btn.innerHTML='<span class="check-draw">✓</span> '+(text||'成功');buzz(14);setTimeout(()=>{btn.disabled=false;btn.classList.remove('btn-success');btn.innerHTML=old;cb&&cb();},db.settings.motion==='reduce'?60:650);}/* 触感：仅关键操作 */
 const rafThrottle=fn=>{let q=false;return(...a)=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;fn(...a);});};};
-const products=SEED.map((s,i)=>({id:i+1,title:s[0],price:s[1],orig:s[2],cond:s[3],cat:s[4],place:s[5],cover:s[6],icon:s[6],tags:(/清仓|打包/.test(s[0])?['clearance']:[]).concat(s[1]===0?['free']:[]),seller:SELLERS[s[7]],school:i%7===6?'嘉兴学院':'嘉兴南湖学院',campus:i%5===4?'东校区':'主校区',status:i%13===12?'reserved':'on_sale',fav:3+((i*7)%40),views:40+((i*37)%600),createdAt:new Date(Date.now()-(i%9)*864e5).toISOString(),h:150+((i*53)%110),drop:i%4===0,days:i%9}));
+const products=SEED.map((s,i)=>({id:i+1,title:s[0],price:s[1],orig:s[2],cond:s[3],cat:s[4],place:s[5],cover:s[6],icon:s[6],tags:(/清仓|打包/.test(s[0])?['clearance']:[]).concat(s[1]===0?['free']:[]),seller:SELLERS[s[7]],school:i%7===6?'嘉兴学院':'嘉兴南湖学院',campus:i%5===4?'东校区':'主校区',status:i%13===12?'reserved':'on_sale',fav:3+((i*7)%40),views:40+((i*37)%600),createdAt:new Date(Date.now()-(i%9)*864e5).toISOString(),h:118+((i*53)%52),drop:i%4===0,days:i%9}));
 db.myProducts.slice().reverse().forEach(mp=>{if(mp&&mp.id&&mp.title&&!products.some(p=>p.id===mp.id))products.unshift(mp);});
 /* 预订持久化：刷新后已预订商品仍为 reserved，不可重复预约 */
 const reservedSet=new Set([...db.reservedIds,...db.orders.map(o=>o.product_id)]);
@@ -170,7 +175,7 @@ function openLogin(){let code='',left=0,timer=null;
  $('#loginSubmit').onclick=()=>{if(!code){toast('先获取验证码');return;}
   if($('#loginCode').value.trim()!==code){toast('验证码不对，再核对演示验证码');return;}
   clearInterval(timer);
-  db.user={id:2,name:'小林同学',username:'alice',account:'alice',school:'嘉兴南湖学院',campus:'主校区',auth_status:'verified'};
+  db.user={id:2,name:'小林同学',username:'alice',account:'alice',school:'嘉兴南湖学院',campus:'主校区',auth_status:'demo'};db.identity='buyer';
   save();closeSheet();renderMe();toast('已登录 alice（演示账号），刚才的操作请再点一次');};}
 
 /* ---------- splash ---------- */
@@ -180,7 +185,7 @@ function openLogin(){let code='',left=0,timer=null;
  function close(){sp.classList.add('gone');db.seenSplash=true;save();setTimeout(()=>sp.remove(),450);}
  $('#skipSplash').onclick=close;
  if(db.seenSplash||db.settings.motion==='reduce'){sp.remove();return;}
- setTimeout(()=>{if(document.body.contains(sp))close();},1750);
+ setTimeout(()=>{if(document.body.contains(sp))close();},580);/* V2.1 启动动画450-650ms，可跳过，回访直达 */
  window._replaySplash=()=>location.reload();
 })();
 /* 星空为 CSS 背景（浅色隐藏），无 canvas 背景动画，便于迁移小程序。
@@ -216,7 +221,7 @@ $('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch'
  const close=()=>{box.hidden=true;box.innerHTML='';active=-1;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');};
  const show=v=>{v=v.trim();if(!v){close();return;}
   const toks=v.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits=products.filter(p=>p.status==='on_sale'&&toks.every(t=>(p.title+' '+p.cat+' '+p.place).toLowerCase().includes(t))).slice(0,5);
+  const hits=products.filter(p=>p.status==='on_sale'&&matchQuery(p,v)).slice(0,5);
   if(!hits.length){close();return;}
   const hl=t=>{let out=esc(t);toks.forEach(tk=>{const i=out.toLowerCase().indexOf(tk);if(i>=0)out=out.slice(0,i)+'<mark>'+out.slice(i,i+tk.length)+'</mark>'+out.slice(i+tk.length);});return out;};
   active=-1;inp.setAttribute('aria-expanded','true');
@@ -254,13 +259,14 @@ chBox.onclick=e=>{const b=e.target.closest('button');if(b)setChannel(b.dataset.c
 function filtered(){
  let list=products.slice();
  if(db.cat&&db.cat!=='全部')list=list.filter(p=>p.cat===db.cat);
- if(searchQ){const toks=searchQ.toLowerCase().split(/\s+/).filter(Boolean);
-  list=list.filter(p=>{const hay=(p.title+' '+p.cat+' '+p.place+' '+p.seller+' '+p.cond+' '+p.school+' '+p.campus).toLowerCase();
-   return toks.every(t=>hay.includes(t));});}
+ if(searchQ)list=list.filter(p=>matchQuery(p,searchQ)); /* V2.1 别名/模糊搜索 */
+ list=applyFilters(list); /* V2.1 组合筛选：价格区间/校区/成色/教材参数 */
  list=list.filter(p=>p.status==='on_sale'); /* 默认只显示在售 */
  if(db.channel==='同校区')list=list.filter(p=>p.campus==='主校区');
  if(db.channel==='今日降价')list=list.filter(p=>p.drop);
  if(db.channel==='毕业清仓')list=list.filter(p=>(p.tags||[]).includes('clearance'));
+ if(db.channel==='免费赠送')list=list.filter(p=>p.price===0||(p.tags||[]).includes('free'));
+ if(db.channel==='低价捡漏')list=list.filter(p=>p.orig>0&&p.price>0&&p.price/p.orig<=0.45);
  const s=sortVal;
  if(s==='low')list.sort((a,b)=>a.price-b.price);
  else if(s==='high')list.sort((a,b)=>b.price-a.price);
@@ -289,7 +295,8 @@ function renderInner(keep){
  $('#loadMore').textContent=list.length===0?'':(shown>=list.length?'— 已经到底啦，共 '+list.length+' 件 —':'上滑加载更多（'+page.length+'/'+list.length+'）');
  function cardHtml(p,i){
   const on=db.favs.includes(p.id);
-  return '<article class="card" role="button" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,12)*50+'ms" tabindex="0" aria-label="查看 '+esc(p.title)+'">'
+  const seenCard=window.__seenCards&&window.__seenCards.has(p.id);if(window.__seenCards)window.__seenCards.add(p.id);
+  return '<article class="card" role="button" data-id="'+p.id+'" style="animation-delay:'+(seenCard?0:Math.min(i,12)*30)+'ms;'+(seenCard?'animation:none':'')+'" tabindex="0" aria-label="查看 '+esc(p.title)+'">'
   +'<div class="thumb" style="height:'+p.h+'px;background:'+grad(p)+'">'+thumbImg(p.icon)
   +'<span class="tag">'+p.cond+' · '+p.campus+'</span><span class="glare"></span>'
   +'<button class="fav-mini'+(on?' on':'')+'" data-fav="'+p.id+'" aria-pressed="'+on+'" aria-label="收藏 '+esc(p.title)+'">'+(on?'♥':'♡')+'</button></div>'
@@ -373,7 +380,7 @@ function openDetail(id,cardEl){
  }else show();
 }
 function syncDetailFav(){if(!cur)return;const on=db.favs.includes(cur.id);
- const b=$('#favBtn');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=on?'♥':'♡';b.classList.remove('fav-morph');void b.offsetWidth;if(on)b.classList.add('fav-morph');}
+ const b=$('#favBtn');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);const fi=$('#favIco');if(fi)fi.textContent=on?'♥':'♡';b.classList.remove('fav-morph');void b.offsetWidth;if(on)b.classList.add('fav-morph');}
 function syncReserveBtn(){const b=$('#reserveBtn');if(!cur)return;
  if(cur.status!=='on_sale'){b.disabled=true;b.innerHTML='<span class="reserve-main">已预订</span>';}
  else if(db.user&&cur.seller===db.user.name){b.disabled=true;b.innerHTML='<span class="reserve-main">我发布的</span>';}
@@ -389,10 +396,10 @@ $('#detailHero').addEventListener('dblclick',e=>{if(!cur||db.favs.includes(cur.i
  h.style.animation='none';void h.offsetWidth;h.style.animation='';
  setTimeout(()=>h.hidden=true,920);toggleFav(cur.id,null);});
 /* MotionLab button/holdbtn 长按确认：防误触预约，键盘 Enter/Space 直接确认 */
-function doReserve(){if(needLogin()||!cur)return;
- if(cur.status!=='on_sale'){toast('该商品已被预订');syncReserveBtn();return;}
- if(!reserveProduct(cur,cur.price,'pending','待卖家确认')){toast('你已预约过这件商品');return;}
- buzz(14);toast('预约已发送，面交地点：'+cur.place);render(true);closeDetail();}
+function doReserve(slot){if(needLogin()||!cur)return;
+ const r=createOrder(cur,cur.price,slot);
+ if(!r.ok){toast(r.msg);syncReserveBtn();return;}
+ buzz(14);toast('预约已发送，待卖家确认 · '+cur.place);render(true);closeDetail();}
 (function(){const b=$('#reserveBtn');let t0=null,raf=null,done=false;
  const reset=()=>{t0=null;cancelAnimationFrame(raf);b.style.setProperty('--hold','0%');b.classList.remove('holding');};
  b.addEventListener('pointerdown',e=>{if(b.disabled)return;done=false;t0=performance.now();b.classList.add('holding');
@@ -409,14 +416,7 @@ function doReserve(){if(needLogin()||!cur)return;
   if(needLogin())return;
   if(e.detail!==0&&performance.now()-downAt>=650)return;
   if(!cur)return;
-  openSheet('<h3>确认预约面交</h3><p class="demo-hint">'+esc(cur.title)+' · '+(cur.price?'¥'+cur.price:'免费')+'</p>'
-   +'<div class="kv"><div><span class="kv-label">面交地点</span>'+esc(cur.place)+'（'+esc(cur.campus)+'）</div>'
-   +'<div><span class="kv-label">卖家</span>'+esc(cur.seller)+'</div></div>'
-   +'<p class="demo-hint">线下公共场所验货后付款，请勿提前转账。</p>'
-   +'<button class="primary wide" id="reserveConfirm">确认预约</button>'
-   +'<button class="ghost wide" id="reserveCancel">再想想</button>');
-  $('#reserveConfirm').onclick=()=>{closeSheet();doReserve();};
-  $('#reserveCancel').onclick=closeSheet;});})();
+  openReserveConfirm(cur);});})();
 $('#chatBtn').onclick=()=>{if(cur)openChat(cur);};
 
 /* ---------- sheet helpers ---------- */
@@ -552,7 +552,7 @@ function renderMe(){const u=db.user;
  $('#nick').textContent=u?u.name:'游客';
  $('#avatar').textContent=u?u.name[0]:'客';
  $('#profileSub').textContent=u?'嘉兴南湖学院 · 主校区':'登录后体验收藏、议价与发布';
- $('#authBadge').textContent=u?'✓ 学生认证（演示）':'未登录';
+ $('#authBadge').textContent=u?'演示账号 · 未做真实学生认证':'未登录';
  $('#loginBtn').textContent=u?u.name[0]:'客';$('#loginBtn').title=u?u.name:'验证码登录（演示）';
  const done=db.orders.length;
  $('#stats').innerHTML=[[db.favs.length,'收藏'],[done,'预约订单'],[u?products.filter(p=>p.seller===u.name&&p.status==='on_sale').length:0,'在售'],[5,'收到评价']]
@@ -589,7 +589,7 @@ function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.s
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
-$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.0 演示站 · 虚构演示数据 · 不接入真实支付。动效参考 MotionLab（本站同源改写）；小程序迁移参考 TDesign Miniprogram（MIT）、微信官方示例（MIT）。</p>');
+$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.1 本地预览 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
 $('#retryBtn').onclick=()=>{$('#errorState').hidden=true;showSkeleton();setTimeout(render,420);};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
@@ -602,12 +602,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-school]');
 
 /* ===== 页面：发布（中央 + 直达发布闲置弹层；迁移时拆为独立小程序页面）/ 底部导航 ===== */
 const PAGE_ORDER=['home','want','msg','me'];let curPage='home';
-function setPage(name){const dir=PAGE_ORDER.indexOf(name)>=PAGE_ORDER.indexOf(curPage)?1:-1;curPage=name;
+const pageScroll={};
+function setPage(name){pageScroll[curPage]=scrollY;const dir=PAGE_ORDER.indexOf(name)>=PAGE_ORDER.indexOf(curPage)?1:-1;curPage=name;
  $$('.page').forEach(p=>{const on=p.id==='page-'+name;p.classList.toggle('active',on);
   if(on){p.classList.remove('from-right','from-left');void p.offsetWidth;
    p.classList.add(dir>0?'from-right':'from-left');}});/* 页面方向滑动：去右从右来、回左从左来 */
  $$('#dock button[data-page]').forEach(b=>{const on=b.dataset.page===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
- buzz(10);movePill();window.scrollTo({top:0,behavior:'smooth'});
+ buzz(10);movePill();window.scrollTo({top:pageScroll[name]||0});/* V2.1 保留各页滚动位置 */
  if(name==='want')renderWants();if(name==='msg')renderChats();if(name==='me')renderMe();}
 function movePill(){const b=$('#dock button.active'),pill=$('#dockPill');if(!b)return;
  const from=parseFloat(pill.dataset.x||b.offsetLeft),to=b.offsetLeft,dist=Math.abs(to-from);
@@ -749,3 +750,922 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){
  requestAnimationFrame(loop);})();
 /* 离屏暂停：切后台停光晕呼吸/视差，回前台恢复（性能规范） */
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('offscreen',document.hidden);});
+
+/* ================================================================
+   CampusGo V2.1 商业级移动端（本地预览，演示数据，不接真实支付）
+   分层（小程序迁移准备，见 MIGRATION.md）：
+   - 数据层 Data：products / db.orders / db.wants / db.chats（字段固定）
+   - 存储层 Storage：storage.get/set/remove（迁移换 wx.getStorageSync）
+   - 接口层 Api：api.* 本地演示实现（迁移换 wx.request / 云函数，签名不变）
+   - 业务层 Service：状态机 createOrder/transitionOrder、求购匹配 matchWant、
+     搜索别名 matchQuery、面交重合 overlapSlots、信用 creditOf
+   - 渲染层 View：render/open 函数 只读业务层结果，不直连存储细节
+   - 平台层 Platform：登录 loginAs、上传 compressImage、分享 shareProduct、
+     通知 notify（迁移分别换 wx.login / wx.chooseMedia+uploadFile /
+     onShareAppMessage / 订阅消息）
+   ================================================================ */
+window.__seenCards=new Set();
+const MEET_PLACES=['图书馆门口','教学楼A座大厅','食堂二楼','南门停车区','体育馆门口','快递站旁'];
+const TIME_SLOTS=['今天 12:30','今天 17:30','今天 19:00','明天 12:30','明天 17:30','明天 19:00'];
+const IDENTITIES={buyer:{id:2,name:'小林同学',username:'alice',account:'alice',school:'嘉兴南湖学院',campus:'主校区',auth_status:'demo'},
+ seller:{id:3,name:'阿哲',username:'azhe',account:'azhe',school:'嘉兴南湖学院',campus:'主校区',auth_status:'demo'}};
+function ensureDb(){
+ db.identity=db.identity||'buyer';
+ db.searchHistory=Array.isArray(db.searchHistory)?db.searchHistory:[];
+ db.notifications=Array.isArray(db.notifications)?db.notifications:[];
+ db.chatMeta=(db.chatMeta&&typeof db.chatMeta==='object')?db.chatMeta:{};
+ db.chatUnread=(db.chatUnread&&typeof db.chatUnread==='object')?db.chatUnread:{};
+ db.priceAlerts=Array.isArray(db.priceAlerts)?db.priceAlerts:[];
+ db.blacklist=Array.isArray(db.blacklist)?db.blacklist:[];
+ db.reports=Array.isArray(db.reports)?db.reports:[];
+ db.reviews=Array.isArray(db.reviews)?db.reviews:[];
+ db.history=Array.isArray(db.history)?db.history:[];
+ db.draft=db.draft||null;db.clearance=db.clearance||null;
+ db.settings.intensity=db.settings.intensity||'std';
+ db.wants.forEach(w=>{w.status=w.status||'open';w.cat=w.cat||'全部';w.campus=w.campus||'主校区';
+  if(w.budgetNum==null){const m=String(w.budget||'').match(/\d+/);w.budgetNum=m?+m[0]:0;}
+  w.expiresAt=w.expiresAt||new Date(Date.now()+7*864e5).toISOString();});
+ db.orders.forEach(o=>{o.stage=o.stage||(o.status==='cancelled'?'cancelled':o.status==='confirmed'?'confirmed':'pending');
+  o.buyer=o.buyer||'小林同学';o.expiresAt=o.expiresAt||new Date(Date.now()+864e5).toISOString();});
+ checkOrderTimeouts(false);
+}
+const api={ /* 接口层：本地演示实现，迁移时替换为真实请求，调用方不变 */
+ listProducts:()=>products, save:()=>save(),
+ publishProduct:p=>{products.unshift(p);db.myProducts.unshift(p);save();return p;}};
+function notify(type,title,body,productId){ensureDbLite();
+ db.notifications.unshift({id:Date.now()+Math.random(),type:type,title:title,body:body||'',
+  productId:productId||null,read:false,at:new Date().toISOString()});
+ db.notifications=db.notifications.slice(0,60);save();syncMsgBadge();}
+function ensureDbLite(){if(!Array.isArray(db.notifications))db.notifications=[];}
+function unreadCount(){ensureDbLite();
+ const n=db.notifications.filter(x=>!x.read).length;
+ const c=Object.values(db.chatUnread||{}).reduce((a,b)=>a+(+b||0),0);
+ return n+c;}
+function syncMsgBadge(){const d=$('#msgDot');if(!d)return;const n=unreadCount();
+ d.hidden=n===0;d.textContent=n>99?'99+':(n||'');} /* 真实未读，无消息无假红点 */
+
+/* ---------- 搜索：别名/模糊/组合筛选 ---------- */
+/* ALIAS 已提前定义于文件顶部（初始化期求购匹配要用） */
+function expandQuery(q){const toks=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+ const out=[];toks.forEach(t=>{out.push(t);if(ALIAS[t])ALIAS[t].toLowerCase().split(/\s+/).forEach(x=>out.push(x));});
+ return out;}
+function matchQuery(p,q){const toks=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+ if(!toks.length)return true;
+ const hay=(p.title+' '+p.cat+' '+p.place+' '+p.seller+' '+p.cond+' '+p.school+' '+p.campus+' '+(p.tags||[]).join(' ')).toLowerCase();
+ return toks.every(t=>{if(hay.includes(t))return true;
+  const al=ALIAS[t];if(al&&al.toLowerCase().split(/\s+/).some(x=>hay.includes(x)))return true;
+  /* 模糊：字符顺序子序列（如 高等数 学） */
+  let i=0;for(const ch of hay){if(ch===t[i])i++;if(i>=t.length)return true;}return false;});}
+/* FILTERS 已提前定义于文件顶部 */
+function textbookMeta(p){const t=p.title;
+ return{course:/高等数学/.test(t)?'高等数学':/线性代数/.test(t)?'线性代数':/英语/.test(t)?'大学英语':
+  /数据结构/.test(t)?'数据结构':/物理/.test(t)?'大学物理':/概率/.test(t)?'概率论':/政治/.test(t)?'考研政治':'通识课程',
+  major:/数据结构/.test(t)?'计算机':/政治/.test(t)?'考研':'理工类',
+  grade:/高等数学|英语|物理/.test(t)?'大一':/数据结构|概率/.test(t)?'大二':'通用',
+  version:/第七版/.test(t)?'同济第七版':/2024/.test(t)?'2024版':'通用版',
+  isbn:'978-7-04-'+String(100000+p.id*137).slice(0,6)+'-'+(p.id%10),
+  notes:p.id%3===0?'有笔记':p.id%3===1?'少量划线':'无笔记'};}
+function applyFilters(list){let out=list;
+ if(FILTERS.min!=='')out=out.filter(p=>p.price>=+FILTERS.min);
+ if(FILTERS.max!=='')out=out.filter(p=>p.price<=+FILTERS.max);
+ if(FILTERS.campus)out=out.filter(p=>p.campus===FILTERS.campus);
+ if(FILTERS.cond)out=out.filter(p=>p.cond===FILTERS.cond);
+ const tb=['course','major','grade','version','isbn','notes'].filter(k=>FILTERS[k]);
+ if(tb.length)out=out.filter(p=>{if(p.cat!=='教材书籍')return false;const m=textbookMeta(p);
+  return tb.every(k=>String(m[k]).includes(FILTERS[k]));});
+ return out;}
+function activeFilterCount(){return Object.values(FILTERS).filter(v=>v!=='').length;}
+function renderActiveFilters(){const box=$('#activeFilters');if(!box)return;
+ const items=Object.entries(FILTERS).filter(([,v])=>v!=='');
+ box.hidden=!items.length;
+ box.innerHTML=items.map(([k,v])=>'<button data-clear-filter="'+k+'">'+
+  ({min:'≥¥',max:'≤¥',campus:'',cond:'',course:'课程:',major:'专业:',grade:'',version:'',isbn:'ISBN:',notes:''}[k])+esc(v)+' ×</button>').join('')
+  +(items.length?'<button data-clear-filter="__all">清空筛选</button>':'');
+ box.querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.clearFilter==='__all')Object.keys(FILTERS).forEach(k=>FILTERS[k]='');
+  else FILTERS[b.dataset.clearFilter]='';renderActiveFilters();render();});}
+function openFilterSheet(){
+ const conds=['','全新','九五新','九成新','八五新','八成新','七五新','七成新'];
+ openSheet('<h3>筛选</h3><div class="form-grid">'
+ +'<div class="form-2"><label>最低价（元）<input id="fMin" type="number" inputmode="numeric" value="'+FILTERS.min+'" placeholder="不限"></label>'
+ +'<label>最高价（元）<input id="fMax" type="number" inputmode="numeric" value="'+FILTERS.max+'" placeholder="不限"></label></div>'
+ +'<div class="form-2"><label>校区<select id="fCampus"><option value="">全部校区</option>'
+ +['主校区','东校区'].map(c=>'<option '+(FILTERS.campus===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
+ +'<label>成色<select id="fCond">'+conds.map(c=>'<option value="'+c+'" '+(FILTERS.cond===c?'selected':'')+'>'+(c||'全部成色')+'</option>').join('')+'</select></label></div>'
+ +'<h4 style="margin-top:6px">教材专区筛选</h4>'
+ +'<div class="form-2"><label>课程<input id="fCourse" value="'+esc(FILTERS.course)+'" placeholder="如 高等数学"></label>'
+ +'<label>专业<input id="fMajor" value="'+esc(FILTERS.major)+'" placeholder="如 计算机"></label></div>'
+ +'<div class="form-2"><label>年级<select id="fGrade"><option value="">全部年级</option>'
+ +['大一','大二','通用'].map(c=>'<option '+(FILTERS.grade===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
+ +'<label>版本<input id="fVersion" value="'+esc(FILTERS.version)+'" placeholder="如 同济第七版"></label></div>'
+ +'<div class="form-2"><label>ISBN<input id="fIsbn" value="'+esc(FILTERS.isbn)+'" placeholder="978-7-04-…"></label>'
+ +'<label>笔记情况<select id="fNotes"><option value="">不限</option>'
+ +['有笔记','少量划线','无笔记'].map(c=>'<option '+(FILTERS.notes===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label></div>'
+ +'</div><button class="primary wide" id="fApply">应用筛选</button>'
+ +'<button class="ghost wide" id="fClear">清空全部筛选</button>');
+ $('#fApply').onclick=()=>{FILTERS.min=$('#fMin').value;FILTERS.max=$('#fMax').value;
+  FILTERS.campus=$('#fCampus').value;FILTERS.cond=$('#fCond').value;
+  FILTERS.course=$('#fCourse').value.trim();FILTERS.major=$('#fMajor').value.trim();
+  FILTERS.grade=$('#fGrade').value;FILTERS.version=$('#fVersion').value.trim();
+  FILTERS.isbn=$('#fIsbn').value.trim();FILTERS.notes=$('#fNotes').value;
+  if(tbActive()){db.cat='教材书籍';save();renderCats();}
+  closeSheet();renderActiveFilters();render();toast('筛选已应用');};
+ function tbActive(){return ['course','major','grade','version','isbn','notes'].some(k=>FILTERS[k]);}
+ $('#fClear').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');
+  closeSheet();renderActiveFilters();render();};}
+
+/* ---------- 交易状态机 ---------- */
+const STAGE_LABEL={pending:'待卖家确认',confirmed:'待线下面交',completed:'已完成待评价',
+ reviewed:'已完成',cancelled:'已取消',timeout:'预约超时已释放',no_show:'爽约已记录'};
+const ACTIVE_STAGES=['pending','confirmed'];
+function activeOrderFor(pid){return db.orders.find(o=>o.product_id===pid&&ACTIVE_STAGES.includes(o.stage));}
+function createOrder(p,price,slot){
+ ensureDb();
+ if(!db.user)return{ok:false,msg:'先登录再操作'};
+ if(p.seller===db.user.name)return{ok:false,msg:'不能预约自己发布的商品'};
+ if(p.status==='sold')return{ok:false,msg:'该商品已售出'};
+ const exist=activeOrderFor(p.id);
+ if(exist)return{ok:false,msg:exist.buyer===db.user.name?'你已预约过这件商品':'该商品已被其他同学锁定，不能同时预约'};
+ const o={id:Date.now(),product_id:p.id,buyer:db.user.name,buyer_id:db.user.id,seller:p.seller,
+  price:price,stage:'pending',status:'pending',state:STAGE_LABEL.pending,
+  slot:slot||'',place:p.place,created_at:new Date().toISOString(),
+  expiresAt:new Date(Date.now()+864e5).toISOString(),buyerDone:false,sellerDone:false,
+  buyerReview:null,sellerReview:null,free:p.price===0};
+ db.orders.unshift(o);p.status='reserved';
+ if(!db.reservedIds.includes(p.id))db.reservedIds.push(p.id);
+ save();notify('reserve','新的预约',db.user.name+' 预约了「'+p.title+'」'+(slot?' · '+slot:''),p.id);
+ syncAll();return{ok:true,order:o};}
+function unlockProduct(p){if(!p)return;if(p.status==='reserved')p.status='on_sale';
+ db.reservedIds=db.reservedIds.filter(id=>id!==p.id);}
+function transitionOrder(o,action,extra){
+ const p=products.find(x=>x.id===o.product_id);
+ const me=db.user?db.user.name:'';
+ const isBuyer=me===o.buyer,isSeller=me===o.seller;
+ const fail=msg=>{toast(msg);return false;};
+ if(action==='confirm'){if(!isSeller)return fail('只有卖家可以确认预约（切到卖家身份试试）');
+  if(o.stage!=='pending')return fail('当前状态不能确认');o.stage='confirmed';}
+ else if(action==='reschedule'){if(!isSeller&&!isBuyer)return fail('只有交易双方可以改期');
+  if(!ACTIVE_STAGES.includes(o.stage))return fail('当前状态不能改期');o.slot=extra||o.slot;o.stage='confirmed';}
+ else if(action==='cancel'){if(!isBuyer&&!isSeller)return fail('只有交易双方可以取消');
+  if(!ACTIVE_STAGES.includes(o.stage))return fail('当前状态不能取消');
+  o.stage='cancelled';o.status='cancelled';unlockProduct(p);}
+ else if(action==='timeout'){if(o.stage!=='pending')return fail('只有待确认预约会超时');
+  o.stage='timeout';o.status='cancelled';unlockProduct(p);}
+ else if(action==='no_show'){if(!isBuyer&&!isSeller)return fail('只有交易双方可以反馈爽约');
+  if(o.stage!=='confirmed')return fail('确认面交后才能反馈爽约');
+  o.stage='no_show';o.noShowBy=isBuyer?o.seller:o.buyer;unlockProduct(p);}
+ else if(action==='complete'){if(!isBuyer&&!isSeller)return fail('只有交易双方可以确认完成');
+  if(o.stage!=='confirmed')return fail('卖家确认预约后才能完成面交');
+  if(isBuyer)o.buyerDone=true;if(isSeller)o.sellerDone=true;
+  if(o.buyerDone&&o.sellerDone){o.stage='completed';if(p){p.status='sold';
+   db.reservedIds=db.reservedIds.filter(id=>id!==p.id);syncBundleSold(p);}}
+  else toast('已确认，等待对方确认完成');}
+ else if(action==='relist'){if(!isSeller)return fail('只有卖家可以重新上架');
+  if(!['cancelled','timeout','no_show'].includes(o.stage))return fail('当前状态不能重新上架');
+  unlockProduct(p);if(p)p.status='on_sale';toast('已重新上架');}
+ else return fail('未知操作');
+ o.state=STAGE_LABEL[o.stage]||o.stage;save();
+ notify('order','预约状态更新','「'+(p?p.title:'商品')+'」'+o.state,o.product_id);
+ syncAll();return true;}
+function checkOrderTimeouts(announce){let changed=false;
+ (db.orders||[]).forEach(o=>{if(o.stage==='pending'&&o.expiresAt&&Date.now()>Date.parse(o.expiresAt)){
+  o.stage='timeout';o.status='cancelled';o.state=STAGE_LABEL.timeout;changed=true;
+  const p=products.find(x=>x.id===o.product_id);unlockProduct(p);}});
+ if(changed){save();if(announce)toast('有预约已超时释放');}}
+function syncBundleSold(p){(p.bundleIds||[]).forEach(id=>{const it=products.find(x=>x.id===id);
+ if(it)it.status='sold';});}
+function syncAll(){render(true);renderMe();renderChats();renderWants();syncMsgBadge();
+ if(cur&&!$('#detail').hidden)syncReserveBtn();}
+function overlapSlots(a,b){return (a||[]).filter(s=>(b||[]).includes(s));}
+function creditOf(name){ensureDb();
+ const sold=db.orders.filter(o=>o.seller===name&&['completed','reviewed'].includes(o.stage)).length;
+ const bought=db.orders.filter(o=>o.buyer===name&&['completed','reviewed'].includes(o.stage)).length;
+ const noShow=db.orders.filter(o=>o.noShowBy===name).length;
+ const seedReviews=seedReviewsFor(name);
+ const myReviews=db.reviews.filter(r=>r.to===name);
+ const all=seedReviews.concat(myReviews);
+ const avg=all.length?(all.reduce((a,r)=>a+r.stars,0)/all.length):0;
+ const score=Math.max(60,Math.min(100,Math.round(88+sold*2+bought+(avg? (avg-4.5)*6:0)-noShow*12)));
+ return{sold:sold,bought:bought,noShow:noShow,reviews:all,avg:avg,score:score};}
+function seedReviewsFor(name){const base={'小林同学':[['一颗橙子',5,'面交准时，书保存得很好'],['大卫',5,'描述属实，沟通顺畅']],
+ '阿哲':[['Emma',5,'鼠标和描述一致，验货很耐心'],['小林同学',4,'地点好找，稍微等了几分钟']],
+ '一颗橙子':[['小林同学',5,'教材笔记很全']],'大卫':[['阿哲',5,'耳机成色不错']],
+ 'Emma':[['一颗橙子',5,'衣服几乎全新']],'校易集管理员':[['小林同学',5,'官方演示账号']]}[name]||[];
+ return base.map((r,i)=>({from:r[0],to:name,stars:r[1],text:r[2],seed:true,at:''}));}
+
+/* ---------- 详情 V2.1：轮播/全屏缩放/参数/评价/相似/价格记录 ---------- */
+let carouselIdx=0;
+function productSlides(p){
+ if(p.images&&p.images.length)return p.images.map((src,i)=>({img:src,label:'实拍图 '+(i+1)}));
+ return[{icon:p.icon,label:'商品图（演示占位插图）'},{icon:p.icon,label:'成色细节（演示）'},{icon:'box',label:'面交地点 · '+p.place}];}
+function priceHistory(p){const base=p.orig&&p.orig>p.price?p.orig:Math.round(p.price*1.25)||p.price;
+ const pts=[base,Math.round(base*.92),Math.round((base+p.price)/2),p.price].filter((v,i,a)=>i===0||v!==a[i-1]);
+ return pts.length>1?pts:[p.price,p.price];}
+function flawText(p){return {'全新':'全新未拆封，无瑕疵。','九五新':'仅试用，几乎无使用痕迹。',
+ '九成新':'轻微使用痕迹，功能完好，无明显划痕。','八五新':'边角轻微磨损，不影响使用。',
+ '八成新':'有正常使用痕迹，功能完好，面交可验。','七五新':'磨损较明显，已在价格中体现。',
+ '七成新':'使用痕迹明显，适合预算有限同学，面交验货。'}[p.cond]||'成色如实描述，面交验货。';}
+function paramRows(p){const rows=[['分类',p.cat],['成色',p.cond],['学校 / 校区',p.school+' · '+p.campus],
+ ['面交地点',p.place],['发布时间',p.days===0?'今天':p.days+' 天前'],['浏览 / 收藏',p.views+' / '+p.fav]];
+ if(p.cat==='教材书籍'){const m=textbookMeta(p);
+  rows.push(['课程',m.course],['专业',m.major],['年级',m.grade],['版本',m.version],['ISBN',m.isbn],['笔记情况',m.notes]);}
+ if(p.params)Object.entries(p.params).forEach(([k,v])=>{if(v)rows.push([k,v]);});
+ return rows;}
+function openDetail(id,cardEl){
+ ensureDb();cur=products.find(p=>p.id===id);if(!cur)return;
+ if(db.user){db.history=[cur.id].concat(db.history.filter(x=>x!==cur.id)).slice(0,30);save();}
+ carouselIdx=0;
+ const show=()=>{const d=$('#detail');d.hidden=false;
+  document.body.classList.add('detail-open');
+  document.body.style.top=(-lastScroll)+'px';document.body.classList.add('locked');
+  const slides=productSlides(cur);
+  $('#detailHero').style.background=grad(cur);
+  $('#detailHero').innerHTML='<div class="carousel"><div class="carousel-track" id="carTrack">'
+   +slides.map(s=>'<div class="carousel-slide" style="background:'+grad(cur)+'">'
+     +(s.img?'<img src="'+s.img+'" alt="'+esc(s.label)+'" style="max-width:100%;max-height:100%;object-fit:contain">':thumbImg(s.icon))
+     +'<span class="tag" style="top:auto;bottom:52px">'+esc(s.label)+'</span></div>').join('')
+   +'</div><div class="carousel-dots" id="carDots">'+slides.map((_,i)=>'<i class="'+(i===0?'on':'')+'"></i>').join('')+'</div></div>';
+  const track=$('#carTrack');let sx=null;
+  track.addEventListener('pointerdown',e=>{sx=e.clientX;});
+  track.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
+   if(Math.abs(dx)<36){openViewer(cur,carouselIdx);return;}
+   carouselIdx=Math.max(0,Math.min(slides.length-1,carouselIdx+(dx<0?1:-1)));
+   track.style.transform='translateX('+(-carouselIdx*100)+'%)';
+   $$('#carDots i').forEach((el,i)=>el.classList.toggle('on',i===carouselIdx));buzz(8);});
+  const credit=creditOf(cur.seller);
+  const hist=priceHistory(cur);const hMax=Math.max.apply(null,hist.concat([1]));
+  const similar=products.filter(p=>p.id!==cur.id&&p.cat===cur.cat&&p.status==='on_sale').slice(0,8);
+  const sellerOthers=products.filter(p=>p.seller===cur.seller&&p.id!==cur.id&&p.status==='on_sale');
+  const alertOn=db.priceAlerts.includes(cur.id);
+  $('#detailBody').innerHTML='<span class="tag" style="position:static">'+cur.cat+' · '+cur.cond+'</span>'
+   +(cur.price===0?' <span class="tag" style="position:static">免费赠送</span>':'')
+   +'<h2>'+esc(cur.title)+'</h2>'
+   +'<div class="price" style="font-size:30px"><span>'+(cur.price?'¥'+cur.price:'免费')+'</span>'
+   +(cur.orig?'<span class="orig">原价 ¥'+cur.orig+'</span>':'')+'</div>'
+   +'<p class="desc">'+esc(flawText(cur))+'支持校内公共场所面交验货，确认无误再付款；请勿提前转账或付定金。</p>'
+   +'<div class="kv">'+paramRows(cur).map(r=>'<div><span class="kv-label">'+esc(r[0])+'</span>'+esc(r[1])+'</div>').join('')+'</div>'
+   +'<h3 style="margin:16px 0 6px">价格变化记录</h3><div class="price-hist">'
+   +hist.map(v=>'<div style="flex:1"><i style="height:'+Math.max(10,Math.round(v/hMax*52))+'px;display:block"></i><span>¥'+v+'</span></div>').join('')+'</div>'
+   +'<div class="order-actions"><button id="alertBtn" aria-pressed="'+alertOn+'">'+(alertOn?'✓ 已设降价提醒':'降价提醒')+'</button>'
+   +'<button id="reportBtn">举报</button></div>'
+   +'<h3 style="margin:18px 0 6px">卖家信息</h3><div class="kv">'
+   +'<div><span class="kv-label">卖家（演示账号）</span>'+esc(cur.seller)+'</div>'
+   +'<div><span class="kv-label">校园信用（演示）</span>'+credit.score+' 分 · 成交 '+(credit.sold+credit.bought)+' · 爽约 '+credit.noShow+'</div>'
+   +'<div><span class="kv-label">评价</span>'+(credit.avg?credit.avg.toFixed(1)+' 分 · '+credit.reviews.length+' 条':'暂无评价')+'</div></div>'
+   +(credit.reviews.length?'<div>'+credit.reviews.slice(0,3).map(r=>'<div class="review-row"><b>'+esc(r.from)+'</b> '+'★'.repeat(r.stars)+'<p style="color:var(--sub)">'+esc(r.text)+'</p></div>').join('')+'</div>':'')
+   +'<button class="ghost wide" id="sellerMore">查看卖家其他在售商品（'+sellerOthers.length+'）</button>'
+   +(similar.length?'<h3 style="margin:18px 0 8px">相似商品推荐</h3><div class="similar-row">'
+     +similar.map(p=>'<button class="similar-card" data-similar="'+p.id+'"><span class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</span>'
+       +'<span class="body" style="display:block"><h4>'+esc(p.title)+'</h4><span class="price" style="font-size:16px">'+(p.price?'¥'+p.price:'免费')+'</span></span></button>').join('')+'</div>':'');
+  $('#sellerMore').onclick=()=>{const seller=cur.seller;closeDetail();
+   searchQ=seller;$('#search').value=seller;$('#clearSearch').hidden=false;
+   db.cat='全部';db.channel='推荐';save();renderCats();
+   $$('#channels button').forEach(b=>{const on=b.dataset.c==='推荐';b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});moveIndicator();
+   toast(seller+' 共有 '+sellerOthers.length+' 件在售');render();window.scrollTo({top:0});};
+  $$('#detailBody [data-similar]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.similar));
+  $('#alertBtn').onclick=e=>{if(needLogin())return;
+   if(db.priceAlerts.includes(cur.id)){db.priceAlerts=db.priceAlerts.filter(x=>x!==cur.id);toast('已取消降价提醒');}
+   else{db.priceAlerts.push(cur.id);toast('已设降价提醒，降价会站内通知');}
+   save();e.currentTarget.textContent=db.priceAlerts.includes(cur.id)?'✓ 已设降价提醒':'降价提醒';};
+  $('#reportBtn').onclick=()=>openReport(cur.seller,cur.id);
+  syncDetailFav();syncReserveBtn();d.scrollTop=0;
+  try{history.replaceState(null,'','#p'+cur.id);}catch(e){}};
+ if(cardEl&&db.settings.motion!=='reduce'&&db.settings.intensity!=='soft'){
+  const thumb=cardEl.querySelector('.thumb'),r=thumb.getBoundingClientRect();
+  const clone=document.createElement('div');clone.className='flip-clone';
+  clone.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;background:'+grad(cur);
+  clone.innerHTML=thumbImg(cur.icon);clone.classList.add('shared-clone');document.body.appendChild(clone);
+  clone.animate([{transform:'none',borderRadius:'17px'},
+   {transform:'translate('+(innerWidth/2-r.left-r.width/2)+'px,'+(-r.top)+'px) scale('+(innerWidth/r.width)+','+(innerHeight*.46/r.height)+')',borderRadius:'0'}],
+   {duration:380,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>{clone.remove();show();};
+ }else show();
+}
+function closeDetailV21(){document.body.classList.remove('detail-open');}
+const _closeDetail=closeDetail;
+closeDetail=function(){closeDetailV21();_closeDetail();};
+$('#detailBack').onclick=()=>closeDetail();
+function openReport(who,pid){if(needLogin())return;
+ openSheet('<h3>举报</h3><p class="demo-hint">举报对象：'+esc(who)+'（演示，本地记录）</p>'
+  +['商品与描述不符','疑似诈骗/要求提前转账','辱骂骚扰','违禁品'].map(r=>'<button class="ghost wide" data-report="'+r+'">'+r+'</button>').join('')
+  +'<button class="ghost wide" id="blockBtn">拉黑该用户</button>');
+ $$('#sheet [data-report]').forEach(b=>b.onclick=()=>{db.reports.push({who:who,pid:pid,reason:b.dataset.report,at:new Date().toISOString()});
+  save();closeSheet();toast('举报已提交（演示），平台会核查');});
+ $('#blockBtn').onclick=()=>{if(!db.blacklist.includes(who))db.blacklist.push(who);save();closeSheet();toast('已拉黑 '+who);renderChats();};}
+/* 全屏预览：双指缩放 + 按钮缩放等价路径 */
+let viewerScale=1,viewerPid=null;
+function openViewer(p,idx){viewerPid=p.id;viewerScale=1;
+ const slides=productSlides(p);const s=slides[idx||0]||slides[0];
+ $('#viewerStage').innerHTML='<div class="viewer-img" id="viewerImg" style="background:'+grad(p)+'">'
+  +(s.img?'<img src="'+s.img+'" alt="" style="max-width:100%;max-height:100%;object-fit:contain">':thumbImg(s.icon))+'</div>';
+ $('#viewer').hidden=false;syncViewer();}
+function syncViewer(){$('#viewerScale').textContent=Math.round(viewerScale*100)+'%';
+ const img=$('#viewerImg');if(img)img.style.transform='scale('+viewerScale+')';}
+$('#viewerZoomIn').onclick=()=>{viewerScale=Math.min(4,viewerScale*1.3);syncViewer();};
+$('#viewerZoomOut').onclick=()=>{viewerScale=Math.max(.6,viewerScale/1.3);syncViewer();};
+$('#viewerClose').onclick=()=>{$('#viewer').hidden=true;};
+(function(){const st=$('#viewerStage');let d0=0,s0=1;
+ st.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=Math.hypot(
+  e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);s0=viewerScale;}},{passive:true});
+ st.addEventListener('touchmove',e=>{if(e.touches.length===2&&d0){const d=Math.hypot(
+  e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  viewerScale=Math.max(.6,Math.min(4,s0*d/d0));syncViewer();}},{passive:true});
+ st.addEventListener('dblclick',()=>{viewerScale=viewerScale>1.4?1:2.2;syncViewer();});})();
+/* 预约确认：下课面交选时间（双方重合推荐） */
+function openReserveConfirm(p){
+ const sellerSlots=TIME_SLOTS.filter((_,i)=>(i+p.id)%2===0); /* 演示卖家可面交时间 */
+ let mine=[];
+ const draw=()=>{const over=overlapSlots(mine,sellerSlots);
+  $('#slotHint').textContent=over.length?('重合时间：'+over.join('、')+'，推荐 '+over[0]+' 在'+p.place)
+   :'选你的可面交时间，系统自动算与卖家的重合时间';};
+ openSheet('<h3>'+(p.price===0?'确认申请领取':'确认预约面交')+'</h3>'
+  +'<p class="demo-hint">'+esc(p.title)+' · '+(p.price?'¥'+p.price:'免费')+'</p>'
+  +'<div class="kv"><div><span class="kv-label">面交地点（校内公共场所）</span>'+esc(p.place)+'（'+esc(p.campus)+'）</div>'
+  +'<div><span class="kv-label">卖家</span>'+esc(p.seller)+'（演示账号）</div></div>'
+  +'<p style="font-size:13px;color:var(--sub)">你的可面交时间（可多选）</p><div class="slot-row" id="mySlots">'
+  +TIME_SLOTS.map(s=>'<button data-slot="'+s+'" aria-pressed="false">'+s+'</button>').join('')+'</div>'
+  +'<p class="demo-hint" id="slotHint"></p>'
+  +'<p class="demo-hint">线下公共场所验货后付款，请勿提前转账。同一商品只能被一人锁定。</p>'
+  +'<button class="primary wide" id="reserveConfirm">确认预约</button>'
+  +'<button class="ghost wide" id="reserveCancel">再想想</button>');
+ $$('#mySlots [data-slot]').forEach(b=>b.onclick=()=>{const s=b.dataset.slot;
+  if(mine.includes(s))mine=mine.filter(x=>x!==s);else mine.push(s);
+  b.classList.toggle('on',mine.includes(s));b.setAttribute('aria-pressed',mine.includes(s));
+  b.classList.toggle('overlap',mine.includes(s)&&sellerSlots.includes(s));draw();});
+ draw();
+ $('#reserveConfirm').onclick=()=>{const over=overlapSlots(mine,sellerSlots);
+  closeSheet();doReserve(over[0]||mine[0]||'');};
+ $('#reserveCancel').onclick=closeSheet;}
+function shareProduct(p){const url=location.href.split('#')[0]+'#p'+p.id;
+ const text='校易集 CampusGo：'+p.title+' '+(p.price?'¥'+p.price:'免费')+' '+url;
+ if(navigator.share)navigator.share({title:p.title,text:text,url:url}).catch(()=>{});
+ else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>toast('分享文案已复制'));
+ else toast(url);}
+$('#shareBtn').onclick=()=>{if(cur)shareProduct(cur);};
+
+/* ---------- 发布中心 V2.1：四项半屏菜单 ---------- */
+function openPublishMenu(){if(needLogin())return;
+ $('#publishBtn').classList.add('open');
+ openSheet('<h3>发布</h3><div class="pub-menu">'
+  +'<button data-pub="idle">'+svg('box')+'<b>发布闲置</b><span>教材数码宿舍好物</span></button>'
+  +'<button data-pub="want">'+svg('book')+'<b>发布求购</b><span>智能匹配在售商品</span></button>'
+  +'<button data-pub="clearance">'+svg('bag')+'<b>毕业清仓</b><span>批量打包 · 离校倒计时</span></button>'
+  +'<button data-pub="free">'+svg('plant')+'<b>免费赠送</b><span>免费发布 · 申请领取</span></button>'
+  +'</div><p class="demo-hint" style="margin-top:12px">演示发布，数据存本机；不接入真实支付。</p>');
+ $$('#sheet [data-pub]').forEach(b=>b.onclick=()=>{const k=b.dataset.pub;
+  if(k==='idle')openPublishForm('idle');else if(k==='want')openWantForm();
+  else if(k==='clearance')openClearance();else openPublishForm('free');});}
+$('#publishBtn').onclick=openPublishMenu;
+const _closeSheet=closeSheet;
+closeSheet=function(){$('#publishBtn').classList.remove('open');_closeSheet();};
+$('#scrim').onclick=()=>closeSheet();
+/* 图片压缩（平台层：迁移换 wx.chooseMedia + uploadFile） */
+function compressImage(file){return new Promise((res,rej)=>{
+ const url=URL.createObjectURL(file);const img=new Image();
+ img.onload=()=>{try{const max=720;const k=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.78));}catch(e){rej(e);}};
+ img.onerror=rej;img.src=url;});}
+const CAT_PARAMS={'教材书籍':['课程','专业','年级','版本','ISBN','笔记情况'],
+ '数码产品':['型号','存储/规格','电池健康'],'生活用品':['尺寸','材质'],
+ '运动器材':['规格','适用人群'],'游戏设备':['型号','配件'],'服装':['尺码','颜色'],'其他':['规格']};
+function openPublishForm(type,prefill){
+ ensureDb();const draft=(db.draft&&db.draft.type===type)?db.draft:{};
+ const v=Object.assign({title:'',price:type==='free'?'0':'',orig:'',cat:'其他',cond:'九成新',
+  place:'图书馆门口',desc:'',params:{}},draft,prefill||{});
+ let images=(v.images||[]).slice();let coverIdx=0;let submitting=false;
+ const paramHtml=cat=>(CAT_PARAMS[cat]||[]).map(k=>'<label>'+k+
+  '<input data-param="'+k+'" value="'+esc((v.params||{})[k]||'')+'" placeholder="'+k+'"></label>').join('');
+ openSheet('<h3>'+(type==='free'?'免费赠送':'发布闲置')+'（演示）</h3>'
+  +'<div class="form-grid">'
+  +'<label>商品标题<input id="pubTitle" aria-label="商品标题" value="'+esc(v.title)+'" placeholder="如：高等数学同济第七版"></label>'
+  +'<div><span style="font-size:13px;color:var(--sub)">图片（多选 · 自动压缩 · 拖动排序 · 点封面设封面）</span>'
+  +'<div class="img-strip" id="imgStrip" style="margin-top:8px"></div>'
+  +'<label class="ghost wide" style="display:grid;place-items:center;cursor:pointer">选择图片'
+  +'<input id="pubFiles" type="file" accept="image/*" multiple hidden></label>'
+  +'<p class="demo-hint" id="imgHint"></p></div>'
+  +'<div class="form-2"><label>价格（元）<input id="pubPrice" type="number" inputmode="decimal" value="'+esc(v.price)+'" '+(type==='free'?'disabled':'')+' placeholder="0 为免费"></label>'
+  +'<label>原价（元）<input id="pubOrig" type="number" inputmode="decimal" value="'+esc(v.orig)+'" placeholder="选填"></label></div>'
+  +'<div class="form-2"><label>分类<select id="pubCat">'+CATS.slice(1).map(c=>'<option '+(v.cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
+  +'<label>成色<select id="pubCond">'+['全新','九五新','九成新','八五新','八成新','七五新','七成新'].map(c=>'<option '+(v.cond===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label></div>'
+  +'<div class="form-2" id="pubParams">'+paramHtml(v.cat)+'</div>'
+  +'<label>面交地点<select id="pubPlace">'+MEET_PLACES.map(c=>'<option '+(v.place===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
+  +'<label>描述<textarea id="pubDesc" placeholder="成色、瑕疵、配件如实写">'+esc(v.desc)+'</textarea></label>'
+  +'</div><p class="demo-hint" id="draftHint">'+(db.draft?'已恢复自动保存的草稿':'草稿会自动保存')+'</p>'
+  +'<button class="ghost wide" id="pubPreview">发布前预览</button>'
+  +'<button class="primary wide" id="pubSubmit">发布</button>');
+ const collect=()=>{const params={};$$('#pubParams [data-param]').forEach(i=>params[i.dataset.param]=i.value.trim());
+  return{type:type,title:$('#pubTitle').value.trim(),price:$('#pubPrice').value,orig:$('#pubOrig').value,
+   cat:$('#pubCat').value,cond:$('#pubCond').value,place:$('#pubPlace').value,
+   desc:$('#pubDesc').value.trim(),params:params,images:images};};
+ const autosave=()=>{db.draft=collect();save();$('#draftHint').textContent='草稿已自动保存 '+new Date().toLocaleTimeString();};
+ ['pubTitle','pubPrice','pubOrig','pubDesc'].forEach(id=>$('#'+id).addEventListener('input',autosave));
+ $('#pubCat').onchange=e=>{$('#pubParams').innerHTML=paramHtml(e.target.value);autosave();};
+ function drawImgs(){const strip=$('#imgStrip');
+  strip.innerHTML=images.map((src,i)=>'<div class="img-thumb'+(i===coverIdx?' is-cover':'')+'" data-img="'+i+'" draggable="true">'
+   +'<img src="'+src+'" alt="商品图'+(i+1)+'"><button class="img-del" data-del="'+i+'" aria-label="删除图片">×</button>'
+   +'<button class="img-cover" data-cover="'+i+'">'+(i===coverIdx?'封面':'设封面')+'</button></div>').join('')
+   ||'<span class="demo-hint">还没选图，将使用品类占位插图</span>';
+  strip.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+   images.splice(+b.dataset.del,1);coverIdx=0;drawImgs();autosave();});
+  strip.querySelectorAll('[data-cover]').forEach(b=>b.onclick=e=>{e.stopPropagation();
+   coverIdx=+b.dataset.cover;drawImgs();});
+  strip.querySelectorAll('.img-thumb').forEach(el=>{
+   el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',el.dataset.img));
+   el.addEventListener('dragover',e=>e.preventDefault());
+   el.addEventListener('drop',e=>{e.preventDefault();const from=+e.dataTransfer.getData('text/plain');
+    const to=+el.dataset.img;const m=images.splice(from,1)[0];images.splice(to,0,m);drawImgs();autosave();});
+   let sx=null;el.addEventListener('pointerdown',e=>{sx=e.clientX;});
+   el.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
+    const i=+el.dataset.img;const j=dx>40?Math.min(images.length-1,i+1):dx<-40?Math.max(0,i-1):i;
+    if(j!==i){const m=images.splice(i,1)[0];images.splice(j,0,m);drawImgs();autosave();toast('图片已排序');}});});}
+ drawImgs();
+ $('#pubFiles').onchange=async e=>{const files=[...e.target.files].slice(0,9-images.length);
+  for(const f of files){try{images.push(await compressImage(f));}
+   catch(err){$('#imgHint').innerHTML='有图片处理失败 <button class="ghost" id="imgRetry" style="min-height:36px;padding:4px 12px">重试选择</button>';
+    const rb=$('#imgRetry');if(rb)rb.onclick=()=>$('#pubFiles').click();}}
+  drawImgs();autosave();toast('图片已压缩添加 '+files.length+' 张');};
+ const validate=d=>{if(!d.title)return'先写商品标题';
+  if(type!=='free'&&(d.price===''||+d.price<0))return'填一下价格（0 为免费）';
+  if(+d.orig>0&&+d.price>+d.orig)return'现价不能高于原价';return'';};
+ $('#pubPreview').onclick=()=>{const d=collect();const err=validate(d);
+  if(err){shake($('#pubTitle'));toast(err);return;}
+  openSheet('<h3>发布前预览</h3><div class="card" style="max-width:280px;margin:12px auto">'
+   +'<div class="thumb" style="height:170px;background:linear-gradient(140deg,#0284c7,#6366f1)">'
+   +(images[coverIdx]?'<img src="'+images[coverIdx]+'" style="width:100%;height:100%;object-fit:cover">':thumbImg('box'))
+   +'<span class="tag">'+esc(d.cond)+' · 主校区</span></div><div class="body"><h3>'+esc(d.title)+'</h3>'
+   +'<div class="price"><span>'+(+d.price?'¥'+d.price:'免费')+'</span></div>'
+   +'<div class="meta"><span>'+esc(db.user.name)+'（演示）</span><span>'+esc(d.place)+'</span></div></div></div>'
+   +'<button class="ghost wide" id="backEdit">返回修改</button>');
+  $('#backEdit').onclick=()=>openPublishForm(type,d);};
+ $('#pubSubmit').onclick=e=>{if(submitting)return;const d=collect();const err=validate(d);
+  if(err){shake($('#pubTitle'));toast(err);return;}
+  submitting=true;const btn=e.currentTarget;const old=btn.innerHTML;
+  btn.disabled=true;btn.innerHTML='发布中…';
+  setTimeout(()=>{const np={id:Date.now(),title:d.title,price:type==='free'?0:+d.price||0,
+    orig:+d.orig||0,cond:d.cond,cat:d.cat,place:d.place,cover:'box',icon:'box',
+    tags:(type==='free'||+d.price===0)?['free']:[],seller:db.user.name,school:'嘉兴南湖学院',
+    campus:'主校区',status:'on_sale',fav:0,views:1,createdAt:new Date().toISOString(),
+    h:150,drop:false,days:0,images:images.length?[images[coverIdx]].concat(images.filter((_,i)=>i!==coverIdx)):[],
+    params:d.params,desc:d.desc};
+   api.publishProduct(np);db.draft=null;save();
+   matchWantsForProduct(np);
+   successBtn(btn,'发布成功',()=>{submitting=false;
+    openSheet('<h3>发布成功（演示）</h3><p class="demo-hint">已上架到首页瀑布流，刷新不丢。</p>'
+     +'<button class="primary wide" id="pubView">查看商品</button>'
+     +'<button class="ghost wide" id="pubAgain">继续发布</button>'
+     +'<button class="ghost wide" id="pubManage">管理商品</button>');
+    $('#pubView').onclick=()=>{closeSheet();setPage('home');render();openDetail(np.id);};
+    $('#pubAgain').onclick=()=>openPublishForm(type);
+    $('#pubManage').onclick=()=>openMyProducts();});
+   btn.innerHTML=old;},db.settings.motion==='reduce'?60:520);};}
+/* ---------- 求购智能匹配 ---------- */
+function matchWant(w){ensureDb();
+ return products.filter(p=>p.status==='on_sale'&&matchQuery(p,w.title.replace(/^求购|^求/,''))
+  &&(!w.budgetNum||p.price<=w.budgetNum)
+  &&(!w.cat||w.cat==='全部'||p.cat===w.cat)
+  &&(!w.campus||p.campus===w.campus||p.school==='嘉兴南湖学院'));}
+function matchWantsForProduct(p){db.wants.filter(w=>w.status==='open').forEach(w=>{
+ if(matchWant(w).some(x=>x.id===p.id))
+  notify('want','求购匹配提醒','「'+w.title+'」匹配到新上架「'+p.title+'」¥'+p.price,p.id);});}
+function openWantForm(prefill){if(needLogin())return;ensureDb();
+ const pf=prefill||{};
+ openSheet('<h3>发布求购（演示）</h3><div class="form-grid">'
+  +'<label>想要什么<input id="wantTitle" aria-label="想要的商品" value="'+esc(pf.title||'')+'" placeholder="如：高等数学同济第七版"></label>'
+  +'<div class="form-2"><label>预算（元）<input id="wantBudget" type="number" value="'+esc(pf.budget||'')+'" placeholder="如 30"></label>'
+  +'<label>分类<select id="wantCat">'+CATS.map(c=>'<option '+(pf.cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label></div>'
+  +'<label>校区<select id="wantCampus"><option>主校区</option><option>东校区</option></select></label></div>'
+  +'<p class="demo-hint">发布后按关键词、预算、分类、校区自动匹配在售商品，匹配到站内提醒；7 天后过期。</p>'
+  +'<button class="primary wide" id="wantSubmit">发布求购</button>');
+ $('#wantSubmit').onclick=e=>{const t=$('#wantTitle').value.trim();
+  if(!t){shake($('#wantTitle'));toast('先写想要的商品');return;}
+  const w={id:Date.now(),title:t,budget:($('#wantBudget').value?$('#wantBudget').value+' 以内':'面议'),
+   budgetNum:+$('#wantBudget').value||0,cat:$('#wantCat').value,campus:$('#wantCampus').value,
+   who:db.user.name,school:'嘉兴南湖学院',status:'open',
+   expiresAt:new Date(Date.now()+7*864e5).toISOString()};
+  db.wants.unshift(w);save();
+  const hits=matchWant(w);
+  if(hits.length)notify('want','求购已匹配 '+hits.length+' 件','「'+t+'」有 '+hits.length+' 件在售符合预算',hits[0].id);
+  successBtn(e.currentTarget,'已发布',()=>{closeSheet();setPage('want');renderWants();
+   toast(hits.length?'求购已发布，已匹配 '+hits.length+' 件':'求购已发布，匹配到会提醒');});};}
+$('#addWant').onclick=()=>openWantForm();
+function renderWants(){ensureDb();
+ const now=Date.now();
+ db.wants.forEach(w=>{if(w.status==='open'&&w.expiresAt&&now>Date.parse(w.expiresAt))w.status='expired';});
+ const mine=db.user?db.wants.filter(w=>w.who===db.user.name&&w.status==='open'):[];
+ const hint=$('#wantMatchHint');
+ if(hint)hint.innerHTML=mine.length?'<div class="notify-card glass"><span class="dot-n"></span><div><b>智能匹配</b><p style="color:var(--sub)">你的 '+mine.length+' 条求购共匹配 '
+  +mine.reduce((a,w)=>a+matchWant(w).length,0)+' 件在售商品</p></div></div>':'';
+ $('#wantList').innerHTML=db.wants.map(w=>{const hits=w.status==='open'?matchWant(w):[];
+  const st={open:'求购中',found:'已找到',closed:'已关闭',expired:'已过期'}[w.status]||w.status;
+  return '<div class="row-card glass"><div class="thumb" style="background:linear-gradient(140deg,#0284c7,#6366f1)">'+thumbImg('book')+'</div>'
+  +'<div style="min-width:0"><b>'+esc(w.title)+'</b><p>'+esc(w.who)+' · '+esc(w.school)+' · '+esc(w.campus||'主校区')+'</p>'
+  +'<p><span class="state-tag'+(w.status!=='open'?' warn':'')+'">'+st+'</span>'
+  +(hits.length?' <span class="state-tag">已匹配 '+hits.length+' 件</span>':'')+'</p></div>'
+  +'<div class="sp"><span class="price" style="font-size:16px">'+esc(w.budget)+'</span><br>'
+  +(w.status==='open'?'<button class="ghost" data-reply="'+w.id+'" style="min-height:44px">带商品回复</button>':'')
+  +(db.user&&w.who===db.user.name&&w.status==='open'
+    ?'<br><button class="ghost" data-want-found="'+w.id+'" style="min-height:44px">已找到</button>'
+     +'<button class="ghost" data-want-close="'+w.id+'" style="min-height:44px">关闭</button>':'')
+  +'</div></div>'
+  +(hits.length?'<div class="similar-row" style="margin:-4px 0 12px">'+hits.slice(0,6).map(p=>
+    '<button class="similar-card" data-want-hit="'+p.id+'"><span class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</span>'
+    +'<span class="body" style="display:block"><h4>'+esc(p.title)+'</h4><span class="price" style="font-size:15px">¥'+p.price+'</span></span></button>').join('')+'</div>':'');
+ }).join('')||'<div class="empty glass">还没有求购，点下面发布一条。</div>';
+ $$('#wantList [data-want-hit]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.wantHit));
+ $$('#wantList [data-reply]').forEach(b=>b.onclick=()=>{if(needLogin())return;
+  const w=db.wants.find(x=>x.id===+b.dataset.reply);
+  const mineP=products.filter(p=>p.seller===db.user.name&&p.status==='on_sale');
+  if(!mineP.length){toast('你还没有在售商品，先发布一件再带商品回复');openPublishMenu();return;}
+  openSheet('<h3>带商品回复求购</h3><p class="demo-hint">'+esc(w.title)+' · '+esc(w.budget)+'</p>'
+   +mineP.map(p=>'<button class="ghost wide" data-reply-p="'+p.id+'">'+esc(p.title)+' · ¥'+p.price+'</button>').join(''));
+  $$('#sheet [data-reply-p]').forEach(x=>x.onclick=()=>{closeSheet();
+   notify('want','求购回应已发送','已把你的商品发给 '+w.who+'（演示）',+x.dataset.replyP);
+   toast('已带商品回复 '+w.who+'（演示）');});});
+ $$('#wantList [data-want-found]').forEach(b=>b.onclick=()=>{const w=db.wants.find(x=>x.id===+b.dataset.wantFound);
+  w.status='found';save();renderWants();toast('已标记已找到');});
+ $$('#wantList [data-want-close]').forEach(b=>b.onclick=()=>{const w=db.wants.find(x=>x.id===+b.dataset.wantClose);
+  w.status='closed';save();renderWants();toast('求购已关闭');});}
+/* ---------- 毕业清仓 ---------- */
+function openClearance(){if(needLogin())return;ensureDb();
+ const mine=products.filter(p=>p.seller===db.user.name&&p.status==='on_sale');
+ const leave=db.clearance&&db.clearance.leaveDate?db.clearance.leaveDate:'';
+ const days=leave?Math.max(0,Math.ceil((Date.parse(leave)-Date.now())/864e5)):null;
+ openSheet('<h3>毕业清仓（演示）</h3>'
+  +(days!==null?'<p class="demo-hint">离校倒计时：'+days+' 天</p>':'')
+  +'<div class="form-grid"><label>离校日期<input id="clrDate" type="date" value="'+esc(leave)+'"></label>'
+  +'<label>集中取货地点<select id="clrPlace">'+MEET_PLACES.map(c=>'<option>'+c+'</option>').join('')+'</select></label>'
+  +'<label>打包价（元，整包）<input id="clrBundle" type="number" placeholder="如 299"></label></div>'
+  +'<p style="font-size:13px;color:var(--sub);margin-top:12px">勾选要打包的在售商品（也可单买，单买走各自详情）</p>'
+  +(mine.length?mine.map(p=>'<label class="row-card glass" style="cursor:pointer"><input type="checkbox" data-clr="'+p.id+'" style="width:22px;height:22px">'
+    +'<div><b>'+esc(p.title)+'</b><p>单买 ¥'+p.price+'</p></div></label>').join('')
+    :'<p class="demo-hint">你还没有在售商品，先发布几件再打包清仓。</p>')
+  +'<button class="primary wide" id="clrSubmit">发布清仓打包</button>');
+ $('#clrSubmit').onclick=e=>{const ids=$$('#sheet [data-clr]:checked').map(x=>+x.dataset.clr);
+  const bundle=+$('#clrBundle').value||0;
+  if(!ids.length){toast('先勾选要打包的商品');return;}
+  if(!bundle){shake($('#clrBundle'));toast('填打包价');return;}
+  db.clearance={leaveDate:$('#clrDate').value,place:$('#clrPlace').value,ids:ids,bundle:bundle};
+  const items=products.filter(p=>ids.includes(p.id));
+  const np={id:Date.now(),title:'毕业清仓打包 '+items.length+' 件（'+items.map(p=>p.title.slice(0,8)).join('、')+'）',
+   price:bundle,orig:items.reduce((a,p)=>a+p.price,0),cond:'八成新',cat:'生活用品',
+   place:$('#clrPlace').value,cover:'box',icon:'box',tags:['clearance','bundle'],bundleIds:ids,
+   seller:db.user.name,school:'嘉兴南湖学院',campus:'主校区',status:'on_sale',fav:0,views:1,
+   createdAt:new Date().toISOString(),h:160,drop:true,days:0};
+  api.publishProduct(np);save();
+  successBtn(e.currentTarget,'清仓已发布',()=>{closeSheet();setChannel('毕业清仓');setPage('home');
+   toast('清仓打包已上架，整包预约后单件自动同步已售');});};}
+
+/* ---------- 消息中心 V2.1 ---------- */
+function chatMeta(k){db.chatMeta[k]=db.chatMeta[k]||{pinned:false,muted:false,blocked:false};return db.chatMeta[k];}
+function renderChats(){ensureDb();
+ const nl=$('#notifyList');
+ if(nl){const notes=db.notifications.slice(0,8);
+  nl.innerHTML=notes.length?'<h3 style="margin:8px 2px">通知</h3>'+notes.map(n=>
+   '<div class="notify-card glass" data-notify="'+n.id+'">'+(n.read?'':'<span class="dot-n"></span>')
+   +'<div style="min-width:0"><b>'+esc(n.title)+'</b><p style="color:var(--sub);font-size:13px">'+esc(n.body)+'</p></div></div>').join('')
+   +'<button class="ghost wide" id="readAll">全部标为已读</button>':'';
+  const ra=$('#readAll');if(ra)ra.onclick=()=>{db.notifications.forEach(n=>n.read=true);save();renderChats();syncMsgBadge();};
+  nl.querySelectorAll('[data-notify]').forEach(el=>el.onclick=()=>{
+   const n=db.notifications.find(x=>String(x.id)===el.dataset.notify);
+   if(n){n.read=true;save();syncMsgBadge();if(n.productId&&products.some(p=>p.id===n.productId))openDetail(n.productId);else renderChats();}});}
+ let keys=Object.keys(db.chats).filter(k=>products.some(p=>'p'+p.id===k));
+ keys.sort((a,b)=>(chatMeta(b).pinned?1:0)-(chatMeta(a).pinned?1:0));
+ $('#chatList').innerHTML=keys.length?'<h3 style="margin:14px 2px 8px">私信</h3>'+keys.map(k=>{
+  const p=products.find(x=>'p'+x.id===k);const last=db.chats[k][db.chats[k].length-1]||{};
+  const m=chatMeta(k);const un=db.chatUnread[k]||0;
+  return '<div class="swipe-row"><div class="swipe-actions-row"><button data-del-chat="'+p.id+'">删除</button></div>'
+  +'<div class="row-card glass" data-chat="'+p.id+'"><div class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</div>'
+  +'<div style="min-width:0"><b>'+esc(p.seller)+(m.pinned?' · 置顶':'')+(m.muted?' · 静音':'')+(m.blocked?' · 已拉黑':'')+'</b>'
+  +'<p>'+esc(last.t||('报价 ¥'+last.offer))+'</p></div>'
+  +'<div class="sp"><span class="price" style="font-size:16px">¥'+p.price+'</span>'
+  +(un?'<br><span class="state-tag warn">'+un+' 未读</span>':'')+'</div></div></div>';}).join('')
+  :'<div class="empty glass">还没有聊天，去商品详情点「沟通议价」试试。</div>';
+ $$('#chatList [data-chat]').forEach(el=>{bindSwipe(el);
+  el.onclick=()=>{if(el.dataset.swiped)return;openChat(products.find(p=>p.id===+el.dataset.chat));};});
+ $$('#chatList [data-del-chat]').forEach(b=>b.onclick=()=>{delete db.chats['p'+b.dataset.delChat];
+  delete db.chatUnread['p'+b.dataset.delChat];save();renderChats();syncMsgBadge();toast('聊天已删除');});
+ syncMsgBadge();}
+function openChat(p,offer){if(needLogin())return;ensureDb();
+ const key='p'+p.id;const meta=chatMeta(key);
+ db.chats[key]=db.chats[key]||[{me:false,from:p.seller,t:'你好，这个还在的，成色和描述一致。',at:new Date().toISOString()}];
+ if(offer&&!db.chats[key].some(m=>m.offer===offer&&m.state==='pending'))
+  db.chats[key].push({me:true,from:db.user.name,t:'我出价 ¥'+offer+'，今天可以面交吗？',
+   offer:offer,state:'pending',at:new Date().toISOString()});
+ db.chatUnread[key]=0;save();syncMsgBadge();
+ const order=activeOrderFor(p.id);
+ const fmtT=at=>at?new Date(at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+ const draw=()=>{const log=$('#chatlog');if(!log)return;
+  log.innerHTML=db.chats[key].map((m,i)=>{
+   if(m.offer){const st={pending:'等待卖家确认',accepted:'卖家已接受',rejected:'卖家已拒绝',countered:'卖家已还价'}[m.state]||m.state;
+    const canAct=m.state==='pending'&&db.user.name===p.seller;
+    return '<div class="offer-card">议价卡片<br><b>¥'+m.offer+'</b><br><span class="kv-label">'+st+'</span>'
+     +(canAct?'<div class="order-actions" style="justify-content:center">'
+       +'<button class="primary" data-offer-accept="'+i+'">接受</button>'
+       +'<button data-offer-reject="'+i+'">拒绝</button>'
+       +'<button data-offer-counter="'+i+'">还价</button></div>'
+       :m.state==='pending'?'<p class="demo-hint">切到卖家身份可接受/拒绝/还价</p>':'')+'</div>';}
+   if(m.reserve)return '<div class="offer-card">预约卡片<br><b>'+esc(m.reserve)+'</b><br><span class="kv-label">'+esc(m.t)+'</span></div>';
+   return '<div class="bubble'+(m.me?' me':'')+'">'+esc(m.t)
+    +(m.failed?'<button class="retry" data-retry="'+i+'">发送失败 · 重试</button>':'')
+    +'<div style="font-size:10px;opacity:.65;text-align:right">'+fmtT(m.at)+'</div></div>';}).join('');
+  log.scrollTop=1e6;
+  log.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{const m=db.chats[key][+b.dataset.retry];
+   m.failed=false;save();draw();replySoon();});
+  log.querySelectorAll('[data-offer-accept]').forEach(b=>b.onclick=()=>{
+   const m=db.chats[key][+b.dataset.offerAccept];m.state='accepted';
+   const r=createOrder(p,m.offer,'');
+   db.chats[key].push({me:false,from:p.seller,reserve:'已按 ¥'+m.offer+' 锁定',
+    t:r.ok?'卖家接受报价，待线下面交':'接受报价但商品已被锁定',at:new Date().toISOString()});
+   save();draw();toast(r.ok?'已接受报价，订单 ¥'+m.offer:'商品已被锁定');});
+  log.querySelectorAll('[data-offer-reject]').forEach(b=>b.onclick=()=>{
+   db.chats[key][+b.dataset.offerReject].state='rejected';save();draw();toast('已拒绝报价');});
+  log.querySelectorAll('[data-offer-counter]').forEach(b=>b.onclick=()=>{
+   const m=db.chats[key][+b.dataset.offerCounter];
+   openSheet('<h3>还价</h3><div class="chat-input"><input id="counterPrice" type="number" value="'+Math.round((m.offer+p.price)/2)+'" aria-label="还价金额">'
+    +'<button class="primary" id="counterSend">发送还价</button></div>');
+   $('#counterSend').onclick=()=>{const v=+$('#counterPrice').value||p.price;
+    m.state='countered';db.chats[key].push({me:false,from:p.seller,
+     t:'最低 ¥'+v+'，可以的话你预约我确认。',at:new Date().toISOString()});
+    save();closeSheet();openChat(p);toast('还价已发送');};});};
+ openSheet('<h3>'+esc(p.seller)+' · '+esc(p.title)+'</h3>'
+  +'<div class="chat-prod"><div class="thumb" style="width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:'+grad(p)+'">'+thumbImg(p.icon)+'</div>'
+  +'<div style="min-width:0;flex:1"><b>'+esc(p.title)+'</b><p style="color:var(--price);font-weight:700">'+(p.price?'¥'+p.price:'免费')+' · '+esc(p.place)+'</p></div>'
+  +'<button class="ghost" id="chatView" style="min-height:44px">查看</button></div>'
+  +(order?'<p class="demo-hint">当前预约：'+STAGE_LABEL[order.stage]+(order.slot?' · '+esc(order.slot):'')+'</p>':'')
+  +'<div class="quick" style="justify-content:flex-start;flex-wrap:wrap">'
+  +'<button id="chatBargain">砍价</button><button id="chatPin">'+(meta.pinned?'取消置顶':'置顶')+'</button>'
+  +'<button id="chatMute">'+(meta.muted?'取消静音':'静音')+'</button>'
+  +'<button id="chatReport">举报</button><button id="chatBlock">'+(meta.blocked?'取消拉黑':'拉黑')+'</button></div>'
+  +'<div class="chatlog" id="chatlog"></div>'
+  +'<div class="quick" style="justify-content:flex-start;flex-wrap:wrap">'
+  +['你好，这个还在吗？','可以便宜一点吗？','什么时候方便面交？','在哪个校区？'].map(q=>'<button data-quick>'+q+'</button>').join('')+'</div>'
+  +'<div class="chat-input"><input id="cinput" aria-label="发消息" placeholder="发消息…"><button class="primary" id="csend">发送</button></div>');
+ draw();
+ $('#chatView').onclick=()=>{closeSheet();openDetail(p.id);};
+ $('#chatBargain').onclick=()=>openBargain(p);
+ $('#chatPin').onclick=()=>{meta.pinned=!meta.pinned;save();renderChats();toast(meta.pinned?'已置顶':'已取消置顶');};
+ $('#chatMute').onclick=()=>{meta.muted=!meta.muted;save();renderChats();toast(meta.muted?'已静音':'已取消静音');};
+ $('#chatReport').onclick=()=>openReport(p.seller,p.id);
+ $('#chatBlock').onclick=()=>{meta.blocked=!meta.blocked;
+  if(meta.blocked&&!db.blacklist.includes(p.seller))db.blacklist.push(p.seller);
+  if(!meta.blocked)db.blacklist=db.blacklist.filter(x=>x!==p.seller);
+  save();renderChats();toast(meta.blocked?'已拉黑':'已取消拉黑');};
+ const replySoon=()=>setTimeout(()=>{if(meta.blocked||meta.muted)return;
+  db.chats[key].push({me:false,from:p.seller,t:'可以的，'+p.place+'见，到了发我消息。',at:new Date().toISOString()});
+  if($('#chatlog'))draw();else{db.chatUnread[key]=(db.chatUnread[key]||0)+1;syncMsgBadge();}
+  save();},800);
+ const send=t=>{if(!t.trim())return;
+  const failed=!navigator.onLine||t.trim()==='发送失败测试';
+  db.chats[key].push({me:true,from:db.user.name,t:t,failed:failed,at:new Date().toISOString()});
+  save();draw();if(!failed)replySoon();else toast('发送失败，可点重试');};
+ $('#csend').onclick=()=>{send($('#cinput').value);$('#cinput').value='';};
+ $('#cinput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#csend').click();});
+ $$('#sheet [data-quick]').forEach(b=>b.onclick=()=>send(b.textContent));
+ if(offer)toast('报价已发送，切到卖家身份（我的>身份）可接受/拒绝/还价');}
+/* 键盘弹起：输入框跟随、最后一条可见（visualViewport） */
+if(window.visualViewport){visualViewport.addEventListener('resize',()=>{
+ const kb=Math.max(0,innerHeight-visualViewport.height);
+ const sh=$('#sheet');if(sh&&!sh.hidden)sh.style.paddingBottom='calc('+(22+kb)+'px + env(safe-area-inset-bottom))';
+ const log=$('#chatlog');if(log)log.scrollTop=1e6;});}
+/* ---------- 订单/预约列表 ---------- */
+function orderCard(o){const p=products.find(x=>x.id===o.product_id);
+ const me=db.user?db.user.name:'';const isBuyer=me===o.buyer,isSeller=me===o.seller;
+ const acts=[];
+ if(o.stage==='pending'&&isSeller)acts.push(['confirm','确认预约'],['reschedule','改期'],['cancel','取消预约']);
+ if(o.stage==='pending'&&isBuyer)acts.push(['cancel','取消预约']);
+ if(o.stage==='confirmed')acts.push(['complete','确认完成面交'],['reschedule','改期'],['cancel','取消预约'],['no_show','对方爽约']);
+ if(['cancelled','timeout','no_show'].includes(o.stage)&&isSeller)acts.push(['relist','重新上架']);
+ if(o.stage==='pending')acts.push(['timeout','模拟超时（演示）']);
+ const needReview=o.stage==='completed'&&((isBuyer&&!o.buyerReview)||(isSeller&&!o.sellerReview));
+ return '<div class="row-card glass" style="align-items:flex-start"><div class="thumb" style="background:'+(p?grad(p):'#888')+'">'+thumbImg(p?p.icon:'box')+'</div>'
+ +'<div style="min-width:0;flex:1"><b>'+esc(p?p.title:'商品已下架')+'</b>'
+ +'<p>'+(o.free?'免费领取':'¥'+o.price)+' · 买家 '+esc(o.buyer)+' · 卖家 '+esc(o.seller)+'</p>'
+ +'<p>'+esc(o.place||'')+(o.slot?' · '+esc(o.slot):'')+'</p>'
+ +'<p><span class="state-tag'+(['cancelled','timeout','no_show'].includes(o.stage)?' warn':'')+'">'+STAGE_LABEL[o.stage]+'</span>'
+ +(o.stage==='confirmed'?' <span class="state-tag">买家'+(o.buyerDone?'已确认':'待确认')+' · 卖家'+(o.sellerDone?'已确认':'待确认')+'</span>':'')+'</p>'
+ +'<div class="order-actions">'+acts.map(a=>'<button data-order-act="'+a[0]+'" data-oid="'+o.id+'">'+a[1]+'</button>').join('')
+ +(needReview?'<button class="primary" data-order-review="'+o.id+'">评价对方</button>':'')
+ +(p?'<button data-order-view="'+p.id+'">看商品</button>':'')+'</div></div></div>';}
+function bindOrderActions(root){(root||document).querySelectorAll('[data-order-act]').forEach(b=>b.onclick=()=>{
+ const o=db.orders.find(x=>String(x.id)===b.dataset.oid);if(!o)return;
+ if(b.dataset.orderAct==='reschedule'){
+  openSheet('<h3>改期</h3><div class="slot-row">'+TIME_SLOTS.map(s=>'<button data-reslot="'+s+'">'+s+'</button>').join('')+'</div>');
+  $$('#sheet [data-reslot]').forEach(x=>x.onclick=()=>{closeSheet();
+   if(transitionOrder(o,'reschedule',x.dataset.reslot))toast('已改期到 '+x.dataset.reslot);
+   openOrders(currentOrderTab);});return;}
+ if(transitionOrder(o,b.dataset.orderAct))openOrders(currentOrderTab);});
+ (root||document).querySelectorAll('[data-order-view]').forEach(b=>b.onclick=()=>{closeSheet();openDetail(+b.dataset.orderView);});
+ (root||document).querySelectorAll('[data-order-review]').forEach(b=>b.onclick=()=>{
+  const o=db.orders.find(x=>String(x.id)===b.dataset.orderReview);openReview(o);});}
+let currentOrderTab='buy';
+function openOrders(tab){if(needLogin())return;ensureDb();currentOrderTab=tab||'buy';
+ const me=db.user.name;
+ const list=db.orders.filter(o=>currentOrderTab==='buy'?o.buyer===me:
+  currentOrderTab==='sell'?o.seller===me:(o.buyer===me||o.seller===me));
+ openSheet('<h3>'+({buy:'我的预约 / 我买到的',sell:'我卖出的',all:'全部预约'}[currentOrderTab])+'</h3>'
+  +'<div class="seg"><button data-otab="buy" class="'+(currentOrderTab==='buy'?'active':'')+'">我买到的</button>'
+  +'<button data-otab="sell" class="'+(currentOrderTab==='sell'?'active':'')+'">我卖出的</button>'
+  +'<button data-otab="all" class="'+(currentOrderTab==='all'?'active':'')+'">全部</button></div>'
+  +(list.length?list.map(orderCard).join(''):'<div class="empty glass">暂无记录，去首页逛逛。</div>'));
+ $$('#sheet [data-otab]').forEach(b=>b.onclick=()=>openOrders(b.dataset.otab));
+ bindOrderActions($('#sheet'));}
+function openReview(o){const me=db.user.name;const isBuyer=me===o.buyer;
+ const to=isBuyer?o.seller:o.buyer;let stars=5;
+ openSheet('<h3>评价 '+esc(to)+'</h3><div class="slot-row" id="starRow">'
+  +[1,2,3,4,5].map(n=>'<button data-star="'+n+'" class="'+(n<=stars?'on':'')+'">'+n+' 星</button>').join('')+'</div>'
+  +'<div class="form-grid"><label>评价内容<textarea id="reviewText" placeholder="面交是否准时、描述是否属实…"></textarea></label></div>'
+  +'<button class="primary wide" id="reviewSubmit">提交评价</button>');
+ $$('#starRow [data-star]').forEach(b=>b.onclick=()=>{stars=+b.dataset.star;
+  $$('#starRow [data-star]').forEach(x=>x.classList.toggle('on',+x.dataset.star<=stars));});
+ $('#reviewSubmit').onclick=e=>{const text=$('#reviewText').value.trim()||'交易顺利';
+  db.reviews.unshift({from:me,to:to,stars:stars,text:text,at:new Date().toISOString()});
+  if(isBuyer)o.buyerReview={stars:stars,text:text};else o.sellerReview={stars:stars,text:text};
+  if(o.buyerReview&&o.sellerReview)o.stage='reviewed';
+  o.state=STAGE_LABEL[o.stage];save();
+  successBtn(e.currentTarget,'评价已提交',()=>{closeSheet();syncAll();toast('评价已提交');});};}
+/* ---------- 我的商品管理 ---------- */
+function openMyProducts(){if(needLogin())return;ensureDb();
+ const mine=products.filter(p=>p.seller===db.user.name);
+ openSheet('<h3>我的发布 / 管理商品</h3>'
+  +(mine.length?mine.map(p=>'<div class="row-card glass" style="align-items:flex-start"><div class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</div>'
+   +'<div style="min-width:0;flex:1"><b>'+esc(p.title)+'</b><p>¥'+p.price+' · '+({on_sale:'在售',reserved:'已锁定',sold:'已售',off:'已下架'}[p.status]||p.status)+'</p>'
+   +'<div class="order-actions"><button data-mp-view="'+p.id+'">查看</button>'
+   +'<button data-mp-edit="'+p.id+'">编辑</button><button data-mp-price="'+p.id+'">降价</button>'
+   +(p.status==='on_sale'?'<button data-mp-off="'+p.id+'">下架</button>':'')
+   +(p.status==='off'?'<button data-mp-on="'+p.id+'">重新上架</button>':'')
+   +'<button data-mp-orders="'+p.id+'">管理预约</button></div></div></div>').join('')
+   :'<div class="empty glass">还没有发布，点底部 + 发布第一件。</div>'));
+ const byId=id=>products.find(p=>String(p.id)===String(id));
+ $$('#sheet [data-mp-view]').forEach(b=>b.onclick=()=>{closeSheet();openDetail(+b.dataset.mpView);});
+ $$('#sheet [data-mp-edit]').forEach(b=>b.onclick=()=>{const p=byId(b.dataset.mpEdit);
+  openPublishForm(p.price===0?'free':'idle',{title:p.title,price:p.price,orig:p.orig,cat:p.cat,
+   cond:p.cond,place:p.place,desc:p.desc||'',params:p.params||{},images:p.images||[]});
+  toast('编辑后发布将生成新商品（演示），原商品可下架');});
+ $$('#sheet [data-mp-price]').forEach(b=>b.onclick=()=>{const p=byId(b.dataset.mpPrice);
+  openSheet('<h3>降价</h3><p class="demo-hint">'+esc(p.title)+' 当前 ¥'+p.price+'</p>'
+   +'<div class="chat-input"><input id="newPrice" type="number" value="'+Math.max(0,Math.round(p.price*.9))+'" aria-label="新价格">'
+   +'<button class="primary" id="priceOk">确认降价</button></div>');
+  $('#priceOk').onclick=()=>{const v=+$('#newPrice').value;
+   if(!(v>=0)||v>=p.price){toast('新价格要低于当前价');return;}
+   p.price=v;p.drop=true;const mp=db.myProducts.find(x=>x.id===p.id);if(mp)mp.price=v;
+   save();if(db.priceAlerts.includes(p.id))notify('price','降价提醒','「'+p.title+'」已降到 ¥'+v,p.id);
+   closeSheet();render(true);toast('已降价到 ¥'+v);};});
+ $$('#sheet [data-mp-off]').forEach(b=>b.onclick=()=>{const p=byId(b.dataset.mpOff);
+  if(activeOrderFor(p.id)){toast('有进行中的预约，不能下架');return;}
+  p.status='off';save();render(true);openMyProducts();toast('已下架');});
+ $$('#sheet [data-mp-on]').forEach(b=>b.onclick=()=>{const p=byId(b.dataset.mpOn);
+  p.status='on_sale';save();render(true);openMyProducts();toast('已重新上架');});
+ $$('#sheet [data-mp-orders]').forEach(b=>b.onclick=()=>openOrders('sell'));}
+
+/* ---------- 个人中心 V2.1 ---------- */
+const MENU_ICONS={box:'box',heart:'other',want:'book',cal:'watch',sell:'bag',buy:'bag',
+ hist:'watch',draft:'kb',alert:'head',credit:'other',clear:'box',block:'other',feed:'chat',set:'other'};
+function renderMe(){ensureDb();const u=db.user;
+ $('#nick').textContent=u?u.name:'游客';
+ $('#avatar').textContent=u?u.name[0]:'客';
+ $('#profileSub').textContent=u?'嘉兴南湖学院 · 主校区 · '+(db.identity==='seller'?'卖家身份':'买家身份')
+  :'登录后体验收藏、议价与发布';
+ $('#authBadge').textContent=u?'演示账号 · 未做真实学生认证':'未登录';
+ $('#loginBtn').textContent=u?u.name[0]:'客';
+ $('#loginBtn').title=u?u.name:'验证码登录（演示）';
+ $$('#identitySeg button').forEach(b=>{const on=b.dataset.v===db.identity;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
+ /* 游客数据合理：未登录全部为 0，不显示虚构评价 */
+ const credit=u?creditOf(u.name):{score:0,reviews:[],sold:0,bought:0,noShow:0,avg:0};
+ const stats=u?[[db.favs.length,'收藏','fav'],
+   [db.orders.filter(o=>o.buyer===u.name||o.seller===u.name).length,'预约订单','orders'],
+   [products.filter(p=>p.seller===u.name&&p.status==='on_sale').length,'在售','selling'],
+   [credit.reviews.length,'收到评价','reviews']]
+  :[[0,'收藏','fav'],[0,'预约订单','orders'],[0,'在售','selling'],[0,'收到评价','reviews']];
+ $('#stats').innerHTML=stats.map(s=>'<button data-stat="'+s[2]+'" aria-label="'+s[1]+' '+s[0]+'">'
+  +'<b data-count="'+s[0]+'">0</b><span>'+s[1]+'</span></button>').join('');
+ $$('#stats [data-count]').forEach(el=>{const end=+el.dataset.count;
+  if(db.settings.motion==='reduce'||db.settings.motion==='eco'){el.textContent=end;return;}
+  const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/650);
+   el.textContent=Math.round(end*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(tick);};
+  requestAnimationFrame(tick);});
+ $$('#stats [data-stat]').forEach(b=>b.onclick=()=>menuAction(
+  {fav:'我的收藏',orders:'我的预约',selling:'我的发布',reviews:'信用评价'}[b.dataset.stat]));
+ const cc=$('#creditCard');
+ if(cc)cc.innerHTML=u?'<div class="set-row"><span>校园信用（演示数据）</span><b>'+credit.score+' 分</b></div>'
+   +'<p class="demo-hint">成交 '+(credit.sold+credit.bought)+' 单 · 评价 '+(credit.avg?credit.avg.toFixed(1):'暂无')
+   +' · 爽约 '+credit.noShow+' 次。演示账号明确标注，不伪造真实学生认证。</p>'
+  :'<div class="set-row"><span>校园信用</span><b>登录后查看</b></div><p class="demo-hint">游客不显示信用与评价数据。</p>';
+ const groups=[['交易',['我的发布','我的收藏','我的求购','我的预约','我卖出的','我买到的']],
+  ['校园',['浏览历史','发布草稿','降价提醒','信用评价','毕业清仓']],
+  ['其他',['个人资料','校园身份','黑名单','意见反馈','设置中心']]];
+ $('#meMenu').innerHTML=groups.map(g=>'<div class="menu-group"><h3>'+g[0]+'</h3>'
+  +g[1].map(m=>'<button data-m="'+m+'"><span class="mi">'+svg('box')+m+'</span><span>›</span></button>').join('')
+  +'</div>').join('');
+ $$('#meMenu button').forEach(b=>b.onclick=()=>menuAction(b.dataset.m));
+ $$('#themeSeg button').forEach(b=>{const on=b.dataset.v===db.settings.theme;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
+ $$('#motionSeg button').forEach(b=>{const on=b.dataset.v===db.settings.motion;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
+ $$('#intensitySeg button').forEach(b=>{const on=b.dataset.v===db.settings.intensity;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
+ document.body.dataset.intensity=db.settings.intensity;
+ if(typeof renderSettingsExtra==='function')renderSettingsExtra();}
+function menuAction(m){ensureDb();
+ if(m==='意见反馈'){openSheet('<h3>意见反馈</h3><div class="form-grid"><label>想说什么<textarea id="fbText" placeholder="功能建议、遇到的问题…"></textarea></label></div>'
+   +'<button class="primary wide" id="fbSend">提交（本地演示）</button>');
+  $('#fbSend').onclick=e=>{if(!$('#fbText').value.trim()){shake($('#fbText'));return;}
+   successBtn(e.currentTarget,'已收到',()=>{closeSheet();toast('反馈已记录（本地演示）');});};return;}
+ if(m==='设置中心'){document.querySelector('.settings').scrollIntoView({behavior:'smooth'});return;}
+ if(needLogin())return;
+ if(m==='我的收藏'){const favs=products.filter(p=>db.favs.includes(p.id));
+  openSheet('<h3>我的收藏</h3>'+(favs.length?favs.map(p=>
+   '<div class="row-card glass" data-fav-open="'+p.id+'"><div class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</div>'
+   +'<div><b>'+esc(p.title)+'</b><p>'+(p.price?'¥'+p.price:'免费')+' · '+esc(p.seller)+'</p></div></div>').join('')
+   :'<div class="empty glass">还没有收藏，去首页点爱心。</div>'));
+  $$('#sheet [data-fav-open]').forEach(el=>el.onclick=()=>{closeSheet();openDetail(+el.dataset.favOpen);});}
+ else if(m==='我的发布')openMyProducts();
+ else if(m==='我的求购'){setPage('want');}
+ else if(m==='我的预约'||m==='我买到的')openOrders('buy');
+ else if(m==='我卖出的')openOrders('sell');
+ else if(m==='毕业清仓')openClearance();
+ else if(m==='浏览历史'){const list=db.history.map(id=>products.find(p=>p.id===id)).filter(Boolean);
+  openSheet('<h3>浏览历史</h3>'+(list.length?list.map(p=>
+   '<div class="row-card glass" data-hist-open="'+p.id+'"><div class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</div>'
+   +'<div><b>'+esc(p.title)+'</b><p>¥'+p.price+'</p></div></div>').join('')
+   :'<div class="empty glass">还没有浏览记录。</div>'));
+  $$('#sheet [data-hist-open]').forEach(el=>el.onclick=()=>{closeSheet();openDetail(+el.dataset.histOpen);});}
+ else if(m==='发布草稿'){if(db.draft&&db.draft.title)openPublishForm(db.draft.type||'idle',db.draft);
+  else toast('暂无草稿，发布时会自动保存');}
+ else if(m==='降价提醒'){const list=db.priceAlerts.map(id=>products.find(p=>p.id===id)).filter(Boolean);
+  openSheet('<h3>降价提醒</h3>'+(list.length?list.map(p=>
+   '<div class="row-card glass"><div class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</div>'
+   +'<div style="flex:1"><b>'+esc(p.title)+'</b><p>当前 ¥'+p.price+'</p></div>'
+   +'<button class="ghost" data-alert-off="'+p.id+'" style="min-height:44px">取消提醒</button></div>').join('')
+   :'<div class="empty glass">暂无降价提醒，在商品详情里设置。</div>'));
+  $$('#sheet [data-alert-off]').forEach(b=>b.onclick=()=>{
+   db.priceAlerts=db.priceAlerts.filter(x=>x!==+b.dataset.alertOff);save();menuAction('降价提醒');});}
+ else if(m==='信用评价'){const c=creditOf(db.user.name);
+  openSheet('<h3>信用评价（演示）</h3><div class="kv">'
+   +'<div><span class="kv-label">信用分</span>'+c.score+'</div>'
+   +'<div><span class="kv-label">成交</span>'+(c.sold+c.bought)+' 单</div>'
+   +'<div><span class="kv-label">爽约</span>'+c.noShow+' 次</div>'
+   +'<div><span class="kv-label">平均评价</span>'+(c.avg?c.avg.toFixed(1):'暂无')+'</div></div>'
+   +(c.reviews.length?c.reviews.map(r=>'<div class="review-row"><b>'+esc(r.from)+'</b> '+'★'.repeat(r.stars)
+     +'<p style="color:var(--sub)">'+esc(r.text)+'</p></div>').join(''):'<p class="demo-hint">暂无评价</p>'));}
+ else if(m==='个人资料'){openSheet('<h3>个人资料（演示）</h3><div class="kv">'
+   +'<div><span class="kv-label">昵称</span>'+esc(db.user.name)+'</div>'
+   +'<div><span class="kv-label">账号</span>'+esc(db.user.username)+'</div>'
+   +'<div><span class="kv-label">学校</span>嘉兴南湖学院</div>'
+   +'<div><span class="kv-label">校区</span>主校区</div></div>'
+   +'<button class="ghost wide" id="logoutBtn">退出登录</button>');
+  $('#logoutBtn').onclick=()=>{db.user=null;save();closeSheet();renderMe();toast('已退出登录');};}
+ else if(m==='校园身份'){openSheet('<h3>校园身份</h3><p class="demo-hint">当前为演示账号，未做真实学生认证。'
+   +'正式版将通过学校邮箱/学信网核验，核验前不展示「已认证」标识。</p>'
+   +'<div class="kv"><div><span class="kv-label">身份</span>'+(db.identity==='seller'?'卖家 · 阿哲':'买家 · 小林同学')+'</div>'
+   +'<div><span class="kv-label">认证状态</span>演示未认证</div></div>');}
+ else if(m==='黑名单'){openSheet('<h3>黑名单</h3>'+(db.blacklist.length?db.blacklist.map(n=>
+   '<div class="row-card glass"><div style="flex:1"><b>'+esc(n)+'</b></div>'
+   +'<button class="ghost" data-unblock="'+esc(n)+'" style="min-height:44px">移出</button></div>').join('')
+   :'<div class="empty glass">黑名单为空。</div>'));
+  $$('#sheet [data-unblock]').forEach(b=>b.onclick=()=>{
+   db.blacklist=db.blacklist.filter(x=>x!==b.dataset.unblock);save();menuAction('黑名单');});}
+ else toast(m+'（演示）');}
+$('#identitySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ ensureDb();db.identity=b.dataset.v;db.user=Object.assign({},IDENTITIES[db.identity]);
+ save();renderMe();renderChats();renderWants();render(true);
+ toast('已切换为'+(db.identity==='seller'?'卖家 · 阿哲':'买家 · 小林同学')+'（演示账号）');};
+$('#intensitySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ db.settings.intensity=b.dataset.v;save();renderMe();toast('动画强度已切换');};
+/* ---------- 搜索面板：历史 + 热门词 ---------- */
+const HOT_WORDS=['高数','线代','单车','耳机','显示器','教材','免费赠送','毕业清仓'];
+function renderSearchPanel(){ensureDb();const panel=$('#searchPanel');if(!panel)return;
+ const hist=db.searchHistory.slice(0,8);
+ panel.innerHTML=(hist.length?'<h4>搜索历史<button id="clearHist" style="color:var(--sub);min-height:32px">清空</button></h4>'
+   +'<div class="hot-row">'+hist.map((w,i)=>'<button data-hist="'+esc(w)+'" style="animation-delay:'+(i*30)+'ms">'+esc(w)+'</button>').join('')+'</div>':'')
+  +'<h4>热门搜索</h4><div class="hot-row">'
+  +HOT_WORDS.map((w,i)=>'<button data-hot="'+w+'" style="animation-delay:'+(i*30)+'ms">'+w+'</button>').join('')+'</div>';
+ panel.querySelectorAll('[data-hot],[data-hist]').forEach(b=>b.onclick=()=>{
+  const w=b.dataset.hot||b.dataset.hist;applySearch(w);});
+ const ch=$('#clearHist');if(ch)ch.onclick=()=>{db.searchHistory=[];save();renderSearchPanel();};}
+function applySearch(w){$('#search').value=w;searchQ=w;$('#clearSearch').hidden=false;
+ pushSearchHistory(w);$('#searchPanel').hidden=true;render();}
+function pushSearchHistory(w){ensureDb();w=String(w||'').trim();if(!w)return;
+ db.searchHistory=[w].concat(db.searchHistory.filter(x=>x!==w)).slice(0,12);save();}
+(function(){const inp=$('#search'),panel=$('#searchPanel');
+ inp.addEventListener('focus',()=>{if(!inp.value.trim()){renderSearchPanel();panel.hidden=false;}});
+ inp.addEventListener('input',()=>{panel.hidden=!!inp.value.trim();
+  if(!inp.value.trim())renderSearchPanel();});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&inp.value.trim()){
+  pushSearchHistory(inp.value.trim());panel.hidden=true;}});
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.hero'))panel.hidden=true;});
+ const cancel=$('#searchCancel');const oldCancel=cancel.onclick;
+ cancel.addEventListener('click',()=>{panel.hidden=true;});})();
+$('#filterBtn').onclick=openFilterSheet;
+$('#emptyWant').onclick=()=>{if(needLogin())return;
+ openWantForm({title:searchQ||'',cat:db.cat!=='全部'?db.cat:'全部',
+  budget:FILTERS.max||''});};
+/* 首页精简：排序按钮并入频道行，首屏多露商品（功能保留） */
+(function(){const sortRow=document.querySelector('.sort-row');
+ const channels=$('#channels');
+ if(sortRow&&channels){sortRow.style.marginLeft='auto';sortRow.style.marginTop='0';
+  channels.appendChild(sortRow);}})();
+/* ---------- V2.1 初始化 ---------- */
+ensureDb();renderActiveFilters();renderMe();renderChats();renderWants();syncMsgBadge();
+document.body.dataset.intensity=db.settings.intensity;

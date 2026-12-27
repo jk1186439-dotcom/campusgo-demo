@@ -1,1 +1,29 @@
-{"background_color": "#eef4ff", "description": "校园二手交易演示站（虚构演示数据）", "display": "standalone", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}], "name": "校易集 CampusGo", "short_name": "校易集", "start_url": ".", "theme_color": "#3478ff"}
+{
+ "background_color": "#eef6ff",
+ "description": "校易集 CampusGo V2.1 校园闲置交易（本地预览，虚构演示数据）",
+ "display": "standalone",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "favicon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "name": "校易集 CampusGo",
+ "short_name": "校易集",
+ "start_url": ".",
+ "theme_color": "#0284c7"
+}

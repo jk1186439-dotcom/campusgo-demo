@@ -197,3 +197,10 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 ### 自检
 - node --check 通过；selfcheck 21/21（新增3项）；本地 http 9 路径全 200；grep 无只看在售/publishMenu/hotwords 残留。
 - 未真机验证（键盘/读屏无设备环境）。
+
+## V2.1 本地预览（2026-12-28，未上线）
+
+在 campusgo-v2.1/ 目录完成商业级移动端升级：发布四项菜单、搜索别名/历史/热门、
+交易状态机、双身份、求购匹配、清仓打包、消息中心、个人中心全菜单。
+本目录为 V2.0 迭代历史副本，V2.1 详情见 ../campusgo-v2.1/TASKS.md 与 TEST-REPORT.md。
+未推送 GitHub、未覆盖线上演示站。
