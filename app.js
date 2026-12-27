@@ -276,7 +276,7 @@ $('#chatBtn').onclick=()=>{if(cur)openChat(cur);};
 
 /* ---------- sheet helpers ---------- */
 function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').hidden=false;$('#scrim').hidden=false;}
-function closeSheet(){$('#sheet').hidden=true;$('#scrim').hidden=true;$('#publishMenu').hidden=true;$('#publishBtn').classList.remove('open');}
+function closeSheet(){$('#sheet').hidden=true;$('#scrim').hidden=true;}
 $('#scrim').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(!$('#detail').hidden)closeDetail();}});
 
@@ -422,13 +422,8 @@ function setPage(name){$$('.page').forEach(p=>p.classList.toggle('active',p.id==
 function movePill(){const b=$('#dock button.active'),pill=$('#dockPill');if(!b)return;
  pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px';}
 $$('#dock button[data-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
-$('#publishBtn').onclick=()=>{const m=$('#publishMenu'),open=m.hidden;
- m.hidden=!open;$('#scrim').hidden=!open;$('#publishBtn').classList.toggle('open',open);};
-$('#publishMenu').onclick=e=>{const c=e.target.closest('.pm-card');if(!c)return;closeSheet();
- if(needLogin())return;const act=c.dataset.act;
- if(act==='want'){setPage('want');$('#addWant').click();}
- else if(act==='clear'){setChannel('毕业清仓');setPage('home');toast('毕业清仓专区（演示）');}
- else openSheet('<h3>发布闲置（演示）</h3><div class="chat-input"><input id="pubTitle" placeholder="商品标题">'
+$('#publishBtn').onclick=()=>{if(needLogin())return;
+ openSheet('<h3>发布闲置（演示）</h3><div class="chat-input"><input id="pubTitle" placeholder="商品标题">'
   +'<input id="pubPrice" type="number" placeholder="价格" style="max-width:110px"></div>'
   +'<button class="primary wide" id="pubSubmit">提交审核</button>');
  const ps=$('#pubSubmit');if(ps)ps.onclick=()=>{const t=$('#pubTitle').value.trim();
