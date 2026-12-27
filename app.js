@@ -95,7 +95,7 @@ function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
  {id:1,title:'求购高等数学同济第七版',budget:'30 以内',who:'一颗橙子',school:'嘉兴南湖学院'},
  {id:2,title:'求一辆二手自行车代步',budget:'300 以内',who:'Emma',school:'嘉兴南湖学院'},
  {id:3,title:'求 Switch 健身环',budget:'200 以内',who:'大卫',school:'嘉兴学院'}],
- settings:{theme:'light',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},seenSplash:false,channel:'推荐',cat:'全部'};}
+ settings:{theme:'dark',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},seenSplash:false,channel:'推荐',cat:'全部'};}
 /* storage 接口封装：迁移小程序时替换为 wx.getStorageSync/setStorageSync，业务代码不直连 localStorage */
 const storage={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
@@ -103,7 +103,7 @@ const storage={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){r
 db=storage.get(KEY)||seedDb();
 /* 旧 localStorage dark 一次性迁移为 light（之后用户手动选深色不再迁移） */
 if(!db.motionInit){db.motionInit=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!db.motionTouched)db.settings.motion='reduce';}
-if(!db.themeMigrated){if(db.settings&&db.settings.theme==='dark')db.settings.theme='light';db.themeMigrated=true;storage.set(KEY,db);}
+if(!db.themeMigrated){db.themeMigrated=true;storage.set(KEY,db);}/* 深蓝夜空为默认主题，保留用户已保存选择 */
 const save=()=>storage.set(KEY,db);
 const products=SEED.map((s,i)=>({id:i+1,title:s[0],price:s[1],orig:s[2],cond:s[3],cat:s[4],place:s[5],icon:s[6],seller:SELLERS[s[7]],school:i%7===6?'嘉兴学院':'嘉兴南湖学院',campus:i%5===4?'东校区':'主校区',status:i%13===12?'reserved':'on_sale',fav:3+((i*7)%40),views:40+((i*37)%600),h:150+((i*53)%110),drop:i%4===0,days:i%9}));
 let cur=null,lastScroll=0,searchQ='';
@@ -195,7 +195,7 @@ function render(keep){
  $('#loadMore').textContent=list.length===0?'':(shown>=list.length?'— 已经到底啦，共 '+list.length+' 件 —':'上滑加载更多（'+page.length+'/'+list.length+'）');
  function cardHtml(p,i){
   const on=db.favs.includes(p.id);
-  return '<article class="card" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,10)*35+'ms" tabindex="0" aria-label="'+esc(p.title)+'">'
+  return '<article class="card" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,12)*50+'ms" tabindex="0" aria-label="'+esc(p.title)+'">'
   +'<div class="thumb" style="height:'+p.h+'px;background:'+grad(p)+'">'+thumbImg(p.icon)
   +'<span class="tag">'+p.cond+' · '+p.campus+'</span><span class="demo-tag">演示</span><span class="glare"></span>'
   +'<button class="fav-mini'+(on?' on':'')+'" data-fav="'+p.id+'" aria-label="收藏">'+(on?'♥':'♡')+'</button></div>'
@@ -398,7 +398,12 @@ function renderMe(){const u=db.user;
  $('#loginBtn').textContent=u?u.name[0]:'客';$('#loginBtn').title=u?u.name:'一键登录 alice';
  const done=db.orders.length;
  $('#stats').innerHTML=[[db.favs.length,'收藏'],[done,'预约订单'],[products.filter(p=>p.seller==='小林同学').length,'在售'],[5,'收到评价']]
-  .map(s=>'<div><b>'+s[0]+'</b><span>'+s[1]+'</span></div>').join('');
+  .map(s=>'<div><b data-count="'+s[0]+'">0</b><span>'+s[1]+'</span></div>').join('');
+ $$('#stats [data-count]').forEach(el=>{const end=+el.dataset.count;
+  if(db.settings.motion==='reduce'||db.settings.motion==='eco'){el.textContent=end;return;}
+  const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/650);
+   el.textContent=Math.round(end*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(tick);};
+  requestAnimationFrame(tick);});/* 数字滚动 countup */
  $('#meMenu').innerHTML=['我的收藏','我的预约','我的求购','毕业清仓','黑名单','意见反馈']
   .map(m=>'<button data-m="'+m+'">'+m+'<span>›</span></button>').join('');
  $$('#meMenu button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
