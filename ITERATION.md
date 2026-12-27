@@ -187,3 +187,13 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 - 已有确认：主题变量集中 :root+light、热区44、:focus-visible、降低动态默认简洁、低帧<45fps降级。
 - 自检：node --check 通过；本地 http 9 路径全 200。未真机验证（帧率/手势/截图/Lighthouse）。
 - 备份 *.prev.*。未提交，等主助手推送同步。
+
+## 持续打磨 02:56 搜索建议键盘导航+表单标签+分享meta（2026-12-28）
+备份：index.prev.html / style.prev.css / app.prev.js / manifest.prev.json（本轮开始时覆盖）
+- 搜索建议键盘导航（增量）：↑/↓ 循环高亮（.kb-active 描边）、Enter 直达高亮商品、Esc 只关建议不误关弹层；combobox 语义 aria-expanded/controls/activedescendant、option id+aria-selected 同步；触摸点击行为不变。
+- 表单无障碍：登录手机号/验证码（autocomplete tel/one-time-code）、砍价滑杆/报价、聊天、求购标题/预算、发布标题/价格补 aria-label。
+- 分享/PWA meta：og:type/title/description/image(icon-512)、apple-mobile-web-app-capable/title、mobile-web-app-capable。
+- 约束保持：默认浅色、学校顶栏、搜索建议≤5无推荐词、分类一行排序在下、无只看在售、发布直达；只加不减。
+### 自检
+- node --check 通过；selfcheck 21/21（新增3项）；本地 http 9 路径全 200；grep 无只看在售/publishMenu/hotwords 残留。
+- 未真机验证（键盘/读屏无设备环境）。

@@ -155,8 +155,8 @@ function needLogin(){if(db.user)return false;toast('先登录再操作');openLog
 /* 验证码登录演示：不发真实短信，验证码只在本页生成并明示，勿填真实账号密码 */
 function openLogin(){let code='',left=0,timer=null;
  openSheet('<h3>验证码登录（演示）</h3><p class="demo-hint">演示环境不发送真实短信，获取后验证码会直接显示在本页。</p>'
-  +'<div class="chat-input"><input id="loginPhone" inputmode="numeric" maxlength="11" placeholder="手机号（演示可填任意 11 位）"></div>'
-  +'<div class="chat-input"><input id="loginCode" inputmode="numeric" maxlength="6" placeholder="6 位验证码">'
+  +'<div class="chat-input"><input id="loginPhone" inputmode="numeric" maxlength="11" autocomplete="tel" aria-label="手机号" placeholder="手机号（演示可填任意 11 位）"></div>'
+  +'<div class="chat-input"><input id="loginCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6 位验证码" placeholder="6 位验证码">'
   +'<button class="ghost" id="sendCode" style="white-space:nowrap">获取验证码</button></div>'
   +'<p class="demo-hint" id="codeHint" hidden></p>'
   +'<button class="primary wide" id="loginSubmit">登录</button>');
@@ -210,14 +210,22 @@ let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.ta
 $('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch').hidden=true;render();$('#search').focus();};
 /* MotionLab trans/fade 搜索建议下拉：最多5条匹配商品，标题高亮+价格，点击直达，外部/失焦关闭 */
 (function(){const inp=$('#search'),box=$('#searchSuggest');if(!box)return;
- const close=()=>{box.hidden=true;box.innerHTML='';};
+ let active=-1; /* 键盘导航高亮项（无障碍增量，触摸行为不变） */
+ const paint=()=>{box.querySelectorAll('[data-suggest]').forEach((b,i)=>{b.classList.toggle('kb-active',i===active);b.setAttribute('aria-selected',i===active);});
+  if(active>=0)inp.setAttribute('aria-activedescendant','suggest-opt-'+active);else inp.removeAttribute('aria-activedescendant');};
+ const close=()=>{box.hidden=true;box.innerHTML='';active=-1;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');};
  const show=v=>{v=v.trim();if(!v){close();return;}
   const toks=v.toLowerCase().split(/\s+/).filter(Boolean);
   const hits=products.filter(p=>p.status==='on_sale'&&toks.every(t=>(p.title+' '+p.cat+' '+p.place).toLowerCase().includes(t))).slice(0,5);
   if(!hits.length){close();return;}
   const hl=t=>{let out=esc(t);toks.forEach(tk=>{const i=out.toLowerCase().indexOf(tk);if(i>=0)out=out.slice(0,i)+'<mark>'+out.slice(i,i+tk.length)+'</mark>'+out.slice(i+tk.length);});return out;};
-  box.innerHTML=hits.map(p=>'<button role="option" data-suggest="'+p.id+'"><span class="suggest-title">'+hl(p.title)+'</span><span class="suggest-price">'+(p.price?'¥'+p.price:'免费')+'</span></button>').join('');
+  active=-1;inp.setAttribute('aria-expanded','true');
+  box.innerHTML=hits.map((p,i)=>'<button role="option" id="suggest-opt-'+i+'" aria-selected="false" data-suggest="'+p.id+'"><span class="suggest-title">'+hl(p.title)+'</span><span class="suggest-price">'+(p.price?'¥'+p.price:'免费')+'</span></button>').join('');
   box.hidden=false;box.classList.remove('suggest-in');void box.offsetWidth;box.classList.add('suggest-in');};
+ inp.addEventListener('keydown',e=>{if(box.hidden)return;const items=box.querySelectorAll('[data-suggest]');if(!items.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=e.key==='ArrowDown'?(active+1)%items.length:(active-1+items.length)%items.length;paint();}
+  else if(e.key==='Enter'&&active>=0){e.preventDefault();const id=+items[active].dataset.suggest;close();openDetail(id);}
+  else if(e.key==='Escape'){e.stopPropagation();close();}});
  inp.addEventListener('input',e=>show(e.target.value));
  inp.addEventListener('focus',e=>show(e.target.value));
  inp.addEventListener('blur',()=>setTimeout(close,150));
@@ -432,10 +440,10 @@ function openBargain(p){if(needLogin())return;
  let val=Math.round(p.price*.9);
  openSheet('<h3>我要砍价</h3><p style="color:var(--sub)">'+esc(p.title)+' · 当前 ¥'+p.price+'</p>'
   +'<div class="bargain-price" id="bp">¥'+val+'</div><div class="range-wrap"><span class="range-bubble" id="rangeBubble">¥'+val+'</span>'
-  +'<input type="range" id="br" min="'+Math.max(1,Math.round(p.price*.5))+'" max="'+p.price+'" value="'+val+'"></div>'
+  +'<input type="range" id="br" aria-label="砍价金额" min="'+Math.max(1,Math.round(p.price*.5))+'" max="'+p.price+'" value="'+val+'"></div>'
   +'<div class="stepper"><button id="stepMinus" aria-label="减一元">−</button><span id="stepVal">¥'+val+'</span><button id="stepPlus" aria-label="加一元">+</button></div>'
   +'<div class="quick"><button data-k=".95">九五折</button><button data-k=".9">九折</button><button data-k=".8">八折</button></div>'
-  +'<div class="chat-input"><input id="bnum" type="number" value="'+val+'"><button class="primary" id="bsend">发送报价</button></div>');
+  +'<div class="chat-input"><input id="bnum" type="number" aria-label="报价金额（元）" value="'+val+'"><button class="primary" id="bsend">发送报价</button></div>');
  const sync=v=>{val=Math.max(1,Math.min(p.price,Math.round(v)||1));
   $('#bp').textContent='¥'+val;$('#br').value=val;$('#bnum').value=val;const r=$('#br');const f=(val-r.min)/(r.max-r.min);r.style.setProperty('--fill',(f*100)+'%');const bb=$('#rangeBubble');if(bb){bb.textContent='¥'+val;bb.style.left=(f*100)+'%';}const sv=$('#stepVal');if(sv){sv.textContent='¥'+val;sv.classList.remove('step-roll');void sv.offsetWidth;sv.classList.add('step-roll');}};/* MotionLab UI 滑动选择器 */
  sync(val);$('#br').oninput=e=>sync(e.target.value);
@@ -459,7 +467,7 @@ function openChat(p,offer){if(needLogin())return;
   +'<div class="chatlog" id="chatlog"></div>'
   +'<div class="quick" style="justify-content:flex-start;flex-wrap:wrap">'
   +['你好，这个还在吗？','可以便宜一点吗？','什么时候方便面交？','在哪个校区？'].map(q=>'<button>'+q+'</button>').join('')+'</div>'
-  +'<div class="chat-input"><input id="cinput" placeholder="发消息…"><button class="primary" id="csend">发送</button></div>');
+  +'<div class="chat-input"><input id="cinput" aria-label="发消息" placeholder="发消息…"><button class="primary" id="csend">发送</button></div>');
  draw();
  const cb=$('#chatBargain');if(cb)cb.onclick=()=>openBargain(p);
  const send=t=>{if(!t.trim())return;db.chats[key].push({me:true,t:t});save();draw();
@@ -518,8 +526,8 @@ function renderWants(){$('#wantList').innerHTML=db.wants.map(w=>
  +'<div class="sp"><span class="price" style="font-size:16px">'+esc(w.budget)+'</span><br><button class="ghost" data-reply="'+w.id+'">带商品回复</button></div></div>').join('');
  $$('#wantList [data-reply]').forEach(b=>b.onclick=()=>{if(needLogin())return;toast('已把你的在售商品发给求购同学（演示）');});}
 $('#addWant').onclick=()=>{if(needLogin())return;
- openSheet('<h3>发布求购</h3><div class="chat-input"><input id="wantTitle" placeholder="想要什么？如：二手显示器">'
-  +'<input id="wantBudget" placeholder="预算" style="max-width:110px"></div>'
+ openSheet('<h3>发布求购</h3><div class="chat-input"><input id="wantTitle" aria-label="想要的商品" placeholder="想要什么？如：二手显示器">'
+  +'<input id="wantBudget" aria-label="预算" placeholder="预算" style="max-width:110px"></div>'
   +'<button class="primary wide" id="wantSubmit">发布</button>');
  $('#wantSubmit').onclick=e=>{const t=$('#wantTitle').value.trim();if(!t){shake($('#wantTitle'));toast('先写想要的商品');return;}
   db.wants.unshift({id:Date.now(),title:t,budget:($('#wantBudget').value.trim()||'面议'),who:db.user.name,school:'嘉兴南湖学院'});
@@ -610,8 +618,8 @@ function movePill(){const b=$('#dock button.active'),pill=$('#dockPill');if(!b)r
   pill._sq=setTimeout(()=>pill.style.transform='translateX('+to+'px) scaleX(1)',110);},300);}/* 到达挤压回弹，可连点追赶 */
 $$('#dock button[data-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 $('#publishBtn').onclick=()=>{if(needLogin())return;
- openSheet('<h3>发布闲置（演示）</h3><div class="chat-input"><input id="pubTitle" placeholder="商品标题">'
-  +'<input id="pubPrice" type="number" placeholder="价格" style="max-width:110px"></div>'
+ openSheet('<h3>发布闲置（演示）</h3><div class="chat-input"><input id="pubTitle" aria-label="商品标题" placeholder="商品标题">'
+  +'<input id="pubPrice" type="number" aria-label="价格（元）" placeholder="价格" style="max-width:110px"></div>'
   +'<button class="primary wide" id="pubSubmit">提交审核</button>');
  const ps=$('#pubSubmit');if(ps)ps.onclick=()=>{const t=$('#pubTitle').value.trim();
   if(!t){shake($('#pubTitle'));toast('先写商品标题');return;}

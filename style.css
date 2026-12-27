@@ -621,6 +621,7 @@ body{font-size:15px}
 .search-suggest button+button{border-top:1px solid var(--line)}
 .suggest-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .suggest-title mark{background:rgba(56,189,248,.35);color:inherit;border-radius:3px;padding:0 1px}
+.search-suggest button.kb-active{background:var(--glass2,rgba(56,189,248,.14));outline:2px solid var(--accent,#38bdf8);outline-offset:-2px}
 .suggest-price{flex:none;color:var(--price);font-weight:800;font-variant-numeric:tabular-nums}
 .suggest-in{animation:suggestFade .28s var(--ease) both}/* MotionLab trans/fade */
 @keyframes suggestFade{from{opacity:0;transform:translateY(-6px)}}

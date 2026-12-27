@@ -26,5 +26,8 @@ t('无publishMenu三卡',!js.includes('publishMenu')&&!html.includes('publishMen
 t('无columns/dvh/mix-blend',!/(^|[;{])\s*columns\s*:|dvh|mix-blend/.test(css.replace(/\/\*[\s\S]*?\*\//g,'')));
 t('清仓不靠卖家名',!js.includes("seller==='阿哲'")&&js.includes('clearance'));
 t('游客stats在售0逻辑存在',/stats/.test(js));
+t('搜索建议键盘导航',js.includes('ArrowDown')&&js.includes('aria-activedescendant'));
+t('表单输入aria-label',js.includes('aria-label="手机号"')&&js.includes('aria-label="商品标题"'));
+t('OG分享meta',html.includes('og:title')&&html.includes('apple-mobile-web-app-title'));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);
