@@ -589,3 +589,49 @@ body[data-motion="reduce"] .empty-art,body[data-motion="eco"] .empty-art{animati
  .school-pill{max-width:30vw}
  .seg button{font-size:12px;padding:8px 0}
  .hero{padding-left:14px;padding-right:14px}}
+
+/* ===== 本轮修复 2026-12-28：热区/字号/移动性能/搜索建议/预约/演示条（只加不减） ===== */
+body{font-size:15px}
+.card h3{font-size:15px}
+.price{font-size:20px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.price .orig,.price small{display:inline-block;font-size:12.5px;color:var(--sub);font-weight:400;text-decoration:line-through}
+.kv-label{display:block;font-size:12.5px;color:var(--sub)}
+#dock button span{display:inline-block}
+.brand small{display:block}
+.empty small{display:block;color:var(--sub);margin-top:4px}
+/* 1 频道热区：min 56x44，横滑完整不截断 */
+#channels{overflow-x:auto;scrollbar-width:none}
+#channels button{flex:none;min-width:56px;min-height:44px;padding:10px 8px;white-space:nowrap}
+/* 2 顶栏热区 */
+#schoolBtn{min-height:44px;display:inline-flex;align-items:center}
+#schoolBtn .school-short{display:none}
+#loginBtn{width:44px;height:44px;min-width:44px;min-height:44px;flex:none}
+@media(max-width:360px){
+ #schoolBtn .school-full{display:none}
+ #schoolBtn .school-short{display:inline-block}
+ .school-pill{max-width:none}}
+/* 4 移动端性能：去卡片类毛玻璃，只留 topbar/dock（桌面保持） */
+@media(pointer:coarse),(max-width:720px){
+ .card,.glass,.entry,.row-card{backdrop-filter:none;-webkit-backdrop-filter:none}
+ #topbar,#dock{backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}}
+/* 5 搜索建议 MotionLab trans/fade */
+.hero{position:relative}
+.search-suggest{position:relative;z-index:30;margin-top:8px;border-radius:var(--r);background:var(--bg2);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;text-align:left}
+.search-suggest button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 14px;color:var(--ink);text-align:left}
+.search-suggest button+button{border-top:1px solid var(--line)}
+.suggest-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suggest-title mark{background:rgba(56,189,248,.35);color:inherit;border-radius:3px;padding:0 1px}
+.suggest-price{flex:none;color:var(--price);font-weight:800;font-variant-numeric:tabular-nums}
+.suggest-in{animation:suggestFade .28s var(--ease) both}/* MotionLab trans/fade */
+@keyframes suggestFade{from{opacity:0;transform:translateY(-6px)}}
+body[data-motion="reduce"] .suggest-in{animation:none}
+/* 6 预约按钮文案+小字 */
+#reserveBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.25}
+.reserve-main{display:inline-block;font-weight:700}
+.reserve-hint{display:inline-block;font-size:10.5px;font-weight:400;opacity:.85}
+/* 7 卡片防系统长按菜单 */
+.card{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* 10 演示提示条 */
+.demo-banner{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:9px 8px 9px 14px;border-radius:var(--pill);background:rgba(56,189,248,.14);border:1px solid var(--line);color:var(--sub);font-size:13px}
+.demo-banner span{flex:1}
+.demo-banner button{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;color:var(--sub);font-size:17px}

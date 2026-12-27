@@ -164,3 +164,18 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 ### 自检
 - node --check app.js 通过；本地 http /、index.html、style.css、app.js、manifest.json、favicon.svg 均 200；grep 无只看在售/publishMenu/hotwords 残留。
 - 未真机验证（键盘/读屏无设备环境）。
+
+## 本轮修复 2026-12-28 02:41（用户清单，只加不减，例外：删卡片长按菜单/卡片演示角标）
+- 频道 tab min 56×44 横滑完整；顶栏 schoolBtn ≤360px 只显示「南湖学院 ▾」高44，loginBtn 44×44。
+- body 15px、卡片标题 15px、价格 20px。
+- 移动端 (pointer:coarse)/≤720px 移除 .card/.glass/.entry/.row-card backdrop-filter，仅保留 #topbar/#dock；桌面不变。
+- 搜索建议下拉恢复：最多5条、标题高亮+价格、点击直达详情、外部/失焦关闭，MotionLab trans/fade。
+- 预约面交：保留 button/holdbtn 长按650ms，新增轻点→二次确认弹层（面交地点+确认预约）；文案「预约面交」+小字「长按或轻点」。
+- 删除卡片长按快捷菜单；卡片 -webkit-touch-callout:none + user-select:none。
+- 毕业清仓按 tags 含 'clearance' 筛选（整学期教材打包/毕业清仓打包补 tags），移除 seller==='阿哲' 判断。
+- 游客 stats 在售=0；未登录沟通/收藏/预约统一弹验证码登录（openChat/toggleFav/reserve 均 needLogin）。
+- 卡片/详情「演示」角标移除，改首页顶部可关闭提示条「演示数据 · 线下面交 · 不接入支付」（关闭状态持久化）。
+- PWA：icon-192.png/icon-512.png + apple-touch-icon icon-180.png（PIL 生成渐变「校」），manifest start_url 相对路径 "."。
+- 迁移整理：价格 small→span.orig、kv small→span.kv-label、dock span/brand small/empty small 均 inline-block/block/flex；字段固定 id/title/price/orig/cond/cat/place/cover/tags/status/seller/campus/fav/views/createdAt；app.js 顶部注释网页专用/可迁移清单；新增样式仅变量/flex/grid/transition/animation，无 columns/dvh/mix-blend/canvas。
+- 自检：node --check 通过；本地 http 9 路径全 200（含三图标）；grep 无 demo-tag/快捷菜单/seller阿哲清仓残留；seed 56 件 clearance 2 件。未真机验证（iOS Safari/Android Chrome 长按/下拉/随便逛逛/振动/安全区、375/320/1280 截图、Lighthouse 无设备环境）。
+- 备份 *.prev.*（含 manifest.prev.json）。未提交，等主助手推送同步。
