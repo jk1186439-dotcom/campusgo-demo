@@ -154,3 +154,13 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 ### 自检
 - node --check app.js 通过；本地 http /、index.html、style.css、app.js、manifest.json、favicon.svg 均 200；grep 无只看在售/publishMenu/hotwords 残留。
 - 未真机验证（读屏/320截图无设备环境）。
+
+## 持续打磨 02:26 卡片键盘/长按/卖家筛选（2026-12-28）
+备份：index.prev.html / style.prev.css / app.prev.js（本轮开始时覆盖）
+- 修真bug：「查看卖家其他在售商品」此前清空列表后 render() 显示全部商品，与提示不符；现按卖家名搜索筛选（分类重置全部、频道推荐、清除钮显隐同步、回顶），件数只数在售。
+- 无障碍：商品卡 role=button + aria-label「查看 标题」，Enter/空格可打开详情（收藏按钮聚焦时不触发）。
+- 修长按误触：长按快捷菜单定时器在 pointerleave/pointercancel 时清除，滚动滑走不再弹提示。
+- 约束保持：默认浅色、学校顶栏、搜索无推荐、分类一行排序在下、无只看在售、发布直达。
+### 自检
+- node --check app.js 通过；本地 http /、index.html、style.css、app.js、manifest.json、favicon.svg 均 200；grep 无只看在售/publishMenu/hotwords 残留。
+- 未真机验证（键盘/读屏无设备环境）。

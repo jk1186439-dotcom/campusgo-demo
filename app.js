@@ -253,7 +253,7 @@ function renderInner(keep){
  $('#loadMore').textContent=list.length===0?'':(shown>=list.length?'— 已经到底啦，共 '+list.length+' 件 —':'上滑加载更多（'+page.length+'/'+list.length+'）');
  function cardHtml(p,i){
   const on=db.favs.includes(p.id);
-  return '<article class="card" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,12)*50+'ms" tabindex="0" aria-label="'+esc(p.title)+'">'
+  return '<article class="card" role="button" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,12)*50+'ms" tabindex="0" aria-label="查看 '+esc(p.title)+'">'
   +'<div class="thumb" style="height:'+p.h+'px;background:'+grad(p)+'">'+thumbImg(p.icon)
   +'<span class="tag">'+p.cond+' · '+p.campus+'</span><span class="demo-tag">演示</span><span class="glare"></span>'
   +'<button class="fav-mini'+(on?' on':'')+'" data-fav="'+p.id+'" aria-pressed="'+on+'" aria-label="收藏 '+esc(p.title)+'">'+(on?'♥':'♡')+'</button></div>'
@@ -280,8 +280,10 @@ function renderInner(keep){
   card.addEventListener('click',e=>{const f=e.target.closest('[data-fav]');
    if(f){e.stopPropagation();toggleFav(+f.dataset.fav,f);return;}
    openDetail(+card.dataset.id,card);});
-  let lp;card.addEventListener('pointerdown',()=>{lp=setTimeout(()=>toast('快捷菜单：收藏 / 分享 / 举报（演示）'),650);});
-  card.addEventListener('pointerup',()=>clearTimeout(lp));});
+  let lp;card.addEventListener('pointerdown',()=>{clearTimeout(lp);lp=setTimeout(()=>toast('快捷菜单：收藏 / 分享 / 举报（演示）'),650);});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>card.addEventListener(ev,()=>clearTimeout(lp)));
+  card.addEventListener('keydown',e=>{if(e.target.closest('[data-fav]'))return;
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(+card.dataset.id,card);}});});
 }
 function particles(x,y){if(db.settings.motion==='reduce'||db.settings.motion==='eco')return;
  const N=db.settings.motion==='max'?14:9;for(let i=0;i<N;i++){const s=document.createElement('i');s.className='particle heart-p';s.textContent='♥';
@@ -318,10 +320,12 @@ function openDetail(id,cardEl){
    +'<div><small>卖家</small>'+cur.seller+' ✓ 已认证</div>'
    +'<div><small>浏览 / 收藏</small>'+cur.views+' / '+cur.fav+'</div></div>'
    +'<button class="ghost wide" id="sellerMore">查看卖家其他在售商品</button>';
-  $('#sellerMore').onclick=()=>{closeDetail();searchQ='';$('#search').value='';db.channel='推荐';
+  $('#sellerMore').onclick=()=>{const seller=cur.seller;closeDetail();
+   searchQ=seller;$('#search').value=seller;$('#clearSearch').hidden=false;
+   db.cat='全部';db.channel='推荐';save();renderCats();
    $$('#channels button').forEach(b=>{const on=b.dataset.c==='推荐';b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});moveIndicator();
-   $('#grid').innerHTML='';const mine=products.filter(p=>p.seller===cur.seller);
-   toast(cur.seller+' 共有 '+mine.length+' 件在售（演示）');render();};
+   const mine=products.filter(p=>p.seller===seller&&p.status==='on_sale');
+   toast(seller+' 共有 '+mine.length+' 件在售');render();window.scrollTo({top:0});};
   syncDetailFav();syncReserveBtn();d.scrollTop=0;
   try{history.replaceState(null,'','#p'+cur.id);}catch(e){} /* #p 直达：打开详情同步 hash */};
  if(cardEl&&db.settings.motion!=='reduce'){
