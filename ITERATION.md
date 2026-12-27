@@ -179,3 +179,11 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 - 迁移整理：价格 small→span.orig、kv small→span.kv-label、dock span/brand small/empty small 均 inline-block/block/flex；字段固定 id/title/price/orig/cond/cat/place/cover/tags/status/seller/campus/fav/views/createdAt；app.js 顶部注释网页专用/可迁移清单；新增样式仅变量/flex/grid/transition/animation，无 columns/dvh/mix-blend/canvas。
 - 自检：node --check 通过；本地 http 9 路径全 200（含三图标）；grep 无 demo-tag/快捷菜单/seller阿哲清仓残留；seed 56 件 clearance 2 件。未真机验证（iOS Safari/Android Chrome 长按/下拉/随便逛逛/振动/安全区、375/320/1280 截图、Lighthouse 无设备环境）。
 - 备份 *.prev.*（含 manifest.prev.json）。未提交，等主助手推送同步。
+
+## 任务单规范审计 2026-12-28（只加不减）
+- TASKS.md 重写为需求表：每项入口/操作/成功/失败/验收/状态（已验证静态/已实现待验证/受阻待真机）。
+- 新增 tests/selfcheck.js：核心流程成功用例13 + 失败/边界5，18/18 PASS（初跑2 FAIL为断言写错：grid-template-columns误报、dataset.theme未匹配，已修正脚本非产品bug）。
+- 补缺口：离屏暂停（visibilitychange→body.offscreen 停光晕动画）、演示提示条关闭钮热区36→44、prefers-reduced-motion 下关光晕/平滑滚动。
+- 已有确认：主题变量集中 :root+light、热区44、:focus-visible、降低动态默认简洁、低帧<45fps降级。
+- 自检：node --check 通过；本地 http 9 路径全 200。未真机验证（帧率/手势/截图/Lighthouse）。
+- 备份 *.prev.*。未提交，等主助手推送同步。

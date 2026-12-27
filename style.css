@@ -635,3 +635,7 @@ body[data-motion="reduce"] .suggest-in{animation:none}
 .demo-banner{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:9px 8px 9px 14px;border-radius:var(--pill);background:rgba(56,189,248,.14);border:1px solid var(--line);color:var(--sub);font-size:13px}
 .demo-banner span{flex:1}
 .demo-banner button{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;color:var(--sub);font-size:17px}
+/* 任务单审计补齐：热区44/离屏暂停/焦点恢复 */
+.demo-banner button{width:44px;height:44px;min-width:44px;min-height:44px}
+body.offscreen #aurora i,body.offscreen .splash-logo,body.offscreen .splash-logo::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#aurora i{animation:none}html{scroll-behavior:auto}}

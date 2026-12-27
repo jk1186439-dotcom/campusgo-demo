@@ -739,3 +739,5 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){
    else slow=0;}
   if(t<30000)requestAnimationFrame(loop);};
  requestAnimationFrame(loop);})();
+/* 离屏暂停：切后台停光晕呼吸/视差，回前台恢复（性能规范） */
+document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('offscreen',document.hidden);});
