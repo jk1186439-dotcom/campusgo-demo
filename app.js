@@ -95,12 +95,17 @@ function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
  {id:1,title:'求购高等数学同济第七版',budget:'30 以内',who:'一颗橙子',school:'嘉兴南湖学院'},
  {id:2,title:'求一辆二手自行车代步',budget:'300 以内',who:'Emma',school:'嘉兴南湖学院'},
  {id:3,title:'求 Switch 健身环',budget:'200 以内',who:'大卫',school:'嘉兴学院'}],
- settings:{theme:'light',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},themeLightDefaultMigrated:true,seenSplash:false,channel:'推荐',cat:'全部'};}
+ reservedIds:[],myProducts:[],settings:{theme:'light',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},themeLightDefaultMigrated:true,seenSplash:false,channel:'推荐',cat:'全部'};}
 /* storage 接口封装：迁移小程序时替换为 wx.getStorageSync/setStorageSync，业务代码不直连 localStorage */
 const storage={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
  remove(k){try{localStorage.removeItem(k);}catch(e){}}};
 db=storage.get(KEY)||seedDb();
+/* 字段对齐小程序 utils/store.js：订单 product_id/status(pending|confirmed)，用户 username/auth_status */
+['favs','orders','wants','reservedIds','myProducts'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
+if(!db.chats||typeof db.chats!=='object')db.chats={};
+db.orders.forEach(o=>{if(o.product_id==null){o.product_id=o.id;o.id='legacy-'+o.product_id;}
+ if(!o.status)o.status=String(o.state||'').includes('已预订')?'confirmed':'pending';});
 db.settings=(db.settings&&typeof db.settings==='object')?db.settings:{};
 /* 默认浅色：旧 dark 一次性迁移 light；迁移后尊重用户保存的深色/浅色/跟随系统 */
 if(!db.themeLightDefaultMigrated){
@@ -112,6 +117,16 @@ const save=()=>storage.set(KEY,db);
 const buzz=ms=>{try{if(db.settings.motion!=='reduce'&&navigator.vibrate)navigator.vibrate(ms||12);}catch(e){}};/* 触感：仅关键操作 */
 const rafThrottle=fn=>{let q=false;return(...a)=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;fn(...a);});};};
 const products=SEED.map((s,i)=>({id:i+1,title:s[0],price:s[1],orig:s[2],cond:s[3],cat:s[4],place:s[5],icon:s[6],seller:SELLERS[s[7]],school:i%7===6?'嘉兴学院':'嘉兴南湖学院',campus:i%5===4?'东校区':'主校区',status:i%13===12?'reserved':'on_sale',fav:3+((i*7)%40),views:40+((i*37)%600),h:150+((i*53)%110),drop:i%4===0,days:i%9}));
+db.myProducts.slice().reverse().forEach(mp=>{if(mp&&mp.id&&mp.title&&!products.some(p=>p.id===mp.id))products.unshift(mp);});
+/* 预订持久化：刷新后已预订商品仍为 reserved，不可重复预约 */
+const reservedSet=new Set([...db.reservedIds,...db.orders.map(o=>o.product_id)]);
+products.forEach(p=>{if(reservedSet.has(p.id))p.status='reserved';});
+function reserveProduct(p,price,status,state){
+ if(db.orders.some(o=>o.product_id===p.id&&o.status!=='cancelled'))return false;
+ p.status='reserved';if(!db.reservedIds.includes(p.id))db.reservedIds.push(p.id);
+ db.orders.push({id:Date.now(),product_id:p.id,buyer_id:db.user?db.user.id:2,seller:p.seller,
+  price:price,status:status,state:state,created_at:new Date().toISOString()});
+ save();renderMe();return true;}
 let cur=null,lastScroll=0,searchQ='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||ICONS.other)+'</svg>';
@@ -126,8 +141,27 @@ function nextToast(){const t=$('#toast');if(!toastQ.length){toastBusy=false;t.hi
  t.classList.remove('banner-in','toast-out');void t.offsetWidth;t.classList.add('banner-in');/* toast 排队滑入 */
  clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.add('toast-out');
   setTimeout(nextToast,db.settings.motion==='reduce'?0:260);},2100);}
-function needLogin(){if(db.user)return false;toast('先一键登录 alice 再操作');login();return true;}
-function login(){db.user={name:'小林同学',account:'alice'};save();renderMe();toast('已登录 alice（演示账号）');}
+function needLogin(){if(db.user)return false;toast('先登录再操作');openLogin();return true;}
+/* 验证码登录演示：不发真实短信，验证码只在本页生成并明示，勿填真实账号密码 */
+function openLogin(){let code='',left=0,timer=null;
+ openSheet('<h3>验证码登录（演示）</h3><p class="demo-hint">演示环境不发送真实短信，获取后验证码会直接显示在本页。</p>'
+  +'<div class="chat-input"><input id="loginPhone" inputmode="numeric" maxlength="11" placeholder="手机号（演示可填任意 11 位）"></div>'
+  +'<div class="chat-input"><input id="loginCode" inputmode="numeric" maxlength="6" placeholder="6 位验证码">'
+  +'<button class="ghost" id="sendCode" style="white-space:nowrap">获取验证码</button></div>'
+  +'<p class="demo-hint" id="codeHint" hidden></p>'
+  +'<button class="primary wide" id="loginSubmit">登录</button>');
+ $('#sendCode').onclick=()=>{const ph=$('#loginPhone').value.trim();
+  if(!/^1\d{10}$/.test(ph)){toast('先填 11 位手机号（演示）');$('#loginPhone').focus();return;}
+  code=String(Math.floor(100000+Math.random()*900000));left=60;
+  const hint=$('#codeHint');hint.hidden=false;hint.textContent='演示验证码：'+code+'（真实环境由短信发送）';
+  const btn=$('#sendCode');btn.disabled=true;btn.textContent=left+'s 后重发';
+  clearInterval(timer);timer=setInterval(()=>{left--;if(left<=0){clearInterval(timer);btn.disabled=false;btn.textContent='重新获取';}
+   else btn.textContent=left+'s 后重发';},1000);$('#loginCode').focus();};
+ $('#loginSubmit').onclick=()=>{if(!code){toast('先获取验证码');return;}
+  if($('#loginCode').value.trim()!==code){toast('验证码不对，再核对演示验证码');return;}
+  clearInterval(timer);
+  db.user={id:2,name:'小林同学',username:'alice',account:'alice',school:'嘉兴南湖学院',campus:'主校区',auth_status:'verified'};
+  save();closeSheet();renderMe();toast('已登录 alice（演示账号），刚才的操作请再点一次');};}
 
 /* ---------- splash ---------- */
 (function(){
@@ -145,7 +179,7 @@ function login(){db.user={name:'小林同学',account:'alice'};save();renderMe()
 $('#entries').innerHTML=ENTRIES.map((e,i)=>'<button class="entry" style="animation-delay:'+(i*40)+'ms" data-k="'+e[2]+'">'+svg(e[1])+'<span>'+e[0]+'</span></button>').join('');
 $('#entries').onclick=e=>{const b=e.target.closest('.entry');if(!b)return;const k=b.dataset.k;
  if(k==='毕业清仓')setChannel('毕业清仓');
- else if(k==='免费'){searchQ='免费';$('#search').value='免费';render();}
+ else if(k==='免费'){searchQ='免费';$('#search').value='免费';$('#clearSearch').hidden=false;render();}
  else if(k==='捡漏'){setChannel('今日降价');}
  else{db.cat=k;save();renderCats();render();}
  document.querySelector('main').scrollIntoView({behavior:'smooth'});};
@@ -175,7 +209,9 @@ chBox.onclick=e=>{const b=e.target.closest('button');if(b)setChannel(b.dataset.c
 function filtered(){
  let list=products.slice();
  if(db.cat&&db.cat!=='全部')list=list.filter(p=>p.cat===db.cat);
- if(searchQ)list=list.filter(p=>(p.title+p.cat+p.place).includes(searchQ.replace('教材','')));
+ if(searchQ){const toks=searchQ.toLowerCase().split(/\s+/).filter(Boolean);
+  list=list.filter(p=>{const hay=(p.title+' '+p.cat+' '+p.place+' '+p.seller+' '+p.cond+' '+p.school+' '+p.campus).toLowerCase();
+   return toks.every(t=>hay.includes(t));});}
  list=list.filter(p=>p.status==='on_sale'); /* 默认只显示在售 */
  if(db.channel==='同校区')list=list.filter(p=>p.campus==='主校区');
  if(db.channel==='今日降价')list=list.filter(p=>p.drop);
@@ -276,7 +312,8 @@ function openDetail(id,cardEl){
    $$('#channels button').forEach(b=>b.classList.toggle('active',b.dataset.c==='推荐'));moveIndicator();
    $('#grid').innerHTML='';const mine=products.filter(p=>p.seller===cur.seller);
    toast(cur.seller+' 共有 '+mine.length+' 件在售（演示）');render();};
-  syncDetailFav();d.scrollTop=0;};
+  syncDetailFav();syncReserveBtn();d.scrollTop=0;
+  try{history.replaceState(null,'','#p'+cur.id);}catch(e){} /* #p 直达：打开详情同步 hash */};
  if(cardEl&&db.settings.motion!=='reduce'){
   const thumb=cardEl.querySelector('.thumb'),r=thumb.getBoundingClientRect();
   const clone=document.createElement('div');clone.className='flip-clone';
@@ -289,7 +326,12 @@ function openDetail(id,cardEl){
 }
 function syncDetailFav(){if(!cur)return;const on=db.favs.includes(cur.id);
  const b=$('#favBtn');b.classList.toggle('on',on);b.textContent=on?'♥':'♡';b.classList.remove('fav-morph');void b.offsetWidth;if(on)b.classList.add('fav-morph');}
-function closeDetail(){$('#detail').hidden=true;document.body.classList.remove('locked');document.body.style.top='';window.scrollTo(0,lastScroll);}
+function syncReserveBtn(){const b=$('#reserveBtn');if(!cur)return;
+ if(cur.status!=='on_sale'){b.disabled=true;b.textContent='已预订';}
+ else if(db.user&&cur.seller===db.user.name){b.disabled=true;b.textContent='我发布的';}
+ else{b.disabled=false;b.textContent='长按预约面交';}}
+function closeDetail(){$('#detail').hidden=true;document.body.classList.remove('locked');document.body.style.top='';window.scrollTo(0,lastScroll);
+ if(/^#p\d+$/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}}
 $('#detailBack').onclick=closeDetail;
 $('#favBtn').onclick=e=>{if(cur)toggleFav(cur.id,e.currentTarget);};
 $('#shareBtn').onclick=()=>{const url=location.href.split('#')[0]+'#p'+(cur?cur.id:'');
@@ -298,17 +340,34 @@ $('#detailHero').addEventListener('dblclick',e=>{if(!cur||db.favs.includes(cur.i
  const h=$('#flyHeart');h.hidden=false;h.style.left=e.clientX+'px';h.style.top=e.clientY+'px';
  h.style.animation='none';void h.offsetWidth;h.style.animation='';
  setTimeout(()=>h.hidden=true,920);toggleFav(cur.id,null);});
-$('#reserveBtn').onclick=()=>{if(needLogin()||!cur)return;
- if(cur.status!=='on_sale'){toast('该商品已被预订');return;}
- cur.status='reserved';db.orders.push({id:cur.id,price:cur.price,state:'待卖家确认'});save();
- toast('预约已发送，面交地点：'+cur.place);render();closeDetail();};
+/* MotionLab button/holdbtn 长按确认：防误触预约，键盘 Enter/Space 直接确认 */
+function doReserve(){if(needLogin()||!cur)return;
+ if(cur.status!=='on_sale'){toast('该商品已被预订');syncReserveBtn();return;}
+ if(!reserveProduct(cur,cur.price,'pending','待卖家确认')){toast('你已预约过这件商品');return;}
+ buzz(14);toast('预约已发送，面交地点：'+cur.place);render(true);closeDetail();}
+(function(){const b=$('#reserveBtn');let t0=null,raf=null,done=false;
+ const reset=()=>{t0=null;cancelAnimationFrame(raf);b.style.setProperty('--hold','0%');b.classList.remove('holding');};
+ b.addEventListener('pointerdown',e=>{if(b.disabled)return;done=false;t0=performance.now();b.classList.add('holding');
+  const step=t=>{if(t0===null)return;const k=Math.min(1,(t-t0)/650);
+   b.style.setProperty('--hold',(k*100)+'%');
+   if(k>=1){done=true;reset();doReserve();return;}raf=requestAnimationFrame(step);};
+  raf=requestAnimationFrame(step);});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{
+  if(t0!==null&&!done){reset();if(db.user)toast('长按按钮确认预约，防误触');}}));
+ b.addEventListener('click',e=>{if(e.detail===0&&!b.disabled)doReserve(); /* 键盘触发 */
+  else if(!done&&!db.user)needLogin();});})();
 $('#chatBtn').onclick=()=>{if(cur)openChat(cur);};
 
 /* ---------- sheet helpers ---------- */
-function openSheet(html){const sh=$('#sheet'),sc=$('#scrim');$('#sheetBody').innerHTML=html;
+let sheetReturnFocus=null;
+function openSheet(html){const sh=$('#sheet'),sc=$('#scrim');
+ if(sh.hidden&&document.activeElement&&document.activeElement!==document.body)sheetReturnFocus=document.activeElement;
+ $('#sheetBody').innerHTML=html;
  sh.hidden=false;sc.hidden=false;sh.style.transform='';sh.style.transition='';
- requestAnimationFrame(()=>{sc.style.opacity='1';});}
+ requestAnimationFrame(()=>{sc.style.opacity='1';
+  const f=sh.querySelector('input,button:not([disabled])');if(f&&matchMedia('(hover:hover)').matches)f.focus();});}
 function closeSheet(){const sh=$('#sheet'),sc=$('#scrim');if(sh.hidden)return;
+ if(sheetReturnFocus&&document.contains(sheetReturnFocus))sheetReturnFocus.focus();sheetReturnFocus=null;
  if(db.settings.motion==='reduce'){sh.hidden=true;sc.hidden=true;sc.style.opacity='';sh.style.transform='';return;}
  sh.style.transition='transform .38s cubic-bezier(.22,1,.36,1)';
  sh.style.transform='translateX(-50%) translateY(105%)';sc.style.opacity='0';
@@ -352,8 +411,8 @@ function openChat(p,offer){if(needLogin())return;
  $('#cinput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#csend').click();});
  $$('#sheet .quick button').forEach(b=>b.onclick=()=>send(b.textContent));
  if(offer)setTimeout(()=>{const m=db.chats[key].find(x=>x.offer===offer&&!x.state);
-  if(m){m.state='卖家已接受 · 预约按 ¥'+offer+' 成交';p.status='reserved';
-   db.orders.push({id:p.id,price:offer,state:'已预订（议价价）'});save();draw();render();
+  if(m){m.state='卖家已接受 · 预约按 ¥'+offer+' 成交';
+   reserveProduct(p,offer,'confirmed','已预订（议价价）');draw();render(true);syncReserveBtn();
    toast('卖家接受报价，订单金额 ¥'+offer);}},1600);}
 
 /* ---------- swipe 随便逛逛 ---------- */
@@ -410,7 +469,7 @@ $('#addWant').onclick=()=>{if(needLogin())return;
   save();closeSheet();renderWants();toast('求购已发布，匹配到会站内提醒');};};
 function renderChats(){const keys=Object.keys(db.chats);
  $('#msgDot').hidden=!keys.length;$('#msgDot').textContent=keys.length||'';
- $('#chatList').innerHTML=keys.length?keys.map(k=>{const p=products.find(x=>'p'+x.id===k);
+ $('#chatList').innerHTML=keys.length?keys.map(k=>{const p=products.find(x=>'p'+x.id===k);if(!p)return '';
   const last=db.chats[k][db.chats[k].length-1];
   return '<div class="row-card glass" data-chat="'+p.id+'"><div class="thumb" style="background:'+grad(p)+'">'+svg(p.icon)+'</div>'
   +'<div><b>'+p.seller+'</b><p>'+esc(last.t||('报价 ¥'+last.offer))+'</p></div>'
@@ -422,7 +481,7 @@ function renderMe(){const u=db.user;
  $('#avatar').textContent=u?u.name[0]:'客';
  $('#profileSub').textContent=u?'嘉兴南湖学院 · 主校区':'登录后体验收藏、议价与发布';
  $('#authBadge').textContent=u?'✓ 学生认证（演示）':'未登录';
- $('#loginBtn').textContent=u?u.name[0]:'客';$('#loginBtn').title=u?u.name:'一键登录 alice';
+ $('#loginBtn').textContent=u?u.name[0]:'客';$('#loginBtn').title=u?u.name:'验证码登录（演示）';
  const done=db.orders.length;
  $('#stats').innerHTML=[[db.favs.length,'收藏'],[done,'预约订单'],[products.filter(p=>p.seller==='小林同学').length,'在售'],[5,'收到评价']]
   .map(s=>'<div><b data-count="'+s[0]+'">0</b><span>'+s[1]+'</span></div>').join('');
@@ -456,7 +515,7 @@ $('#motionSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.motion=b.dataset.v;db.motionTouched=true;save();applySettings();renderMe();toast('动效等级已切换');};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
-$('#loginBtn').onclick=()=>{if(db.user){setPage('me');}else login();};
+$('#loginBtn').onclick=()=>{if(db.user){setPage('me');}else openLogin();};
 $('#schoolBtn').onclick=()=>openSheet('<h3>选择学校</h3>'
  +['嘉兴南湖学院','嘉兴学院','嘉兴职业技术学院','浙江传媒学院','杭州电子科技大学','浙江大学']
   .map(s=>'<button class="ghost wide" data-school="'+s+'">'+s+'</button>').join(''));
@@ -486,9 +545,10 @@ $('#publishBtn').onclick=()=>{if(needLogin())return;
   +'<button class="primary wide" id="pubSubmit">提交审核</button>');
  const ps=$('#pubSubmit');if(ps)ps.onclick=()=>{const t=$('#pubTitle').value.trim();
   if(!t){toast('先写商品标题');return;}
-  products.unshift({id:Date.now(),title:t,price:+$('#pubPrice').value||0,orig:0,cond:'九成新',cat:'其他',
+  const np={id:Date.now(),title:t,price:+$('#pubPrice').value||0,orig:0,cond:'九成新',cat:'其他',
    place:'图书馆门口',icon:'box',seller:db.user.name,school:'嘉兴南湖学院',campus:'主校区',
-   status:'on_sale',fav:0,views:1,h:180,drop:false,days:0});
+   status:'on_sale',fav:0,views:1,h:180,drop:false,days:0};
+  products.unshift(np);db.myProducts.unshift(np);save(); /* 发布持久化，刷新不丢 */
   closeSheet();setPage('home');render();toast('发布成功（演示，已上架）');};};
 let lastY=0;
 const onScroll=rafThrottle(()=>{const y=scrollY;
@@ -526,10 +586,17 @@ document.addEventListener('pointerdown',e=>{
 new IntersectionObserver(es=>{if(es[0].isIntersecting&&$('#page-home').classList.contains('active')){
  const total=filtered().length;
  if(shown<total){shown+=PAGE;render(true);}}},{rootMargin:'320px'}).observe($('#loadMore'));
-$('#emptyReset').onclick=()=>{searchQ='';$('#search').value='';db.cat='全部';save();renderCats();render();};
+$('#emptyReset').onclick=()=>{searchQ='';$('#search').value='';$('#clearSearch').hidden=true;db.cat='全部';save();renderCats();render();};
 
 /* init */
 applySettings();renderCats();showSkeleton();setTimeout(render,db.settings.motion==='reduce'?0:520);renderWants();renderChats();renderMe();
+/* #p 直达详情：分享链接打开即定位商品；hash 清除则关闭详情 */
+function openFromHash(){const m=location.hash.match(/^#p(\d+)$/);
+ if(m){const id=+m[1];if(products.some(p=>p.id===id)){if(!cur||cur.id!==id||$('#detail').hidden)openDetail(id);}
+  else toast('链接里的商品不存在（演示数据）');}
+ else if(!$('#detail').hidden)closeDetail();}
+addEventListener('hashchange',openFromHash);
+setTimeout(openFromHash,db.settings.motion==='reduce'?60:600);
 requestAnimationFrame(()=>{movePill();moveIndicator();});
 
 /* ===== 迭代第3组 MotionLab ===== */

@@ -99,3 +99,21 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 - 首帧脚本模拟 9 例通过：新用户 light、旧 dark→light、旧 light/auto 尊重、迁移后 dark/light/auto 尊重、非法值→light。
 - `node --check app.js` 通过；本地 http `/`、index.html、style.css、app.js、manifest.json、favicon.svg 均 200。
 - 未 git 提交（主助手推送同步）。
+
+## 第4组 交互与数据修复（2026-12-28 凌晨）
+备份：index.prev.html / style.prev.css / app.prev.js（本轮开始时覆盖）
+- MotionLab 来源：button/holdbtn（长按确认，来源 https://jk1186439-dotcom.github.io/motionlab/ ，本轮抓取该站文本不完整，效果 id 沿用第3组记录的计划命名）。
+- #p 直达：分享链接 #p{id} 打开即定位详情，hashchange 同步，打开详情 replaceState 写 hash、关闭清除，不存在商品有提示。
+- 预订持久化：reservedIds + 订单 product_id 双重恢复 reserved 状态，刷新不丢、不可重复预约；砍价接受走同一 reserveProduct；详情预约按钮显示 已预订/我发布的/长按预约面交；发布商品 myProducts 持久化。
+- 搜索修复：去掉吞掉「教材」的 replace，多关键词 AND 匹配标题/分类/地点/卖家/成色/学校/校区；免费入口与清空筛选同步清除按钮显隐。
+- holdbtn：预约面交长按 650ms 进度填充确认防误触，短按提示，键盘 Enter/Space 直接确认。
+- 验证码登录演示：取消自动一键登录，手机号格式校验 + 本页生成 6 位演示验证码明示（不发真实短信）+ 60s 重发倒计时 + 校验后登录 alice；未登录操作先弹登录。
+- 四档命名极致/均衡/省电/简洁默认均衡（第3组已统一，本轮复核 index.html 无误）。
+- 字段对齐小程序 utils/store.js：订单 {product_id,buyer_id,status:pending|confirmed,state,created_at}，旧订单自动迁移；用户 {id,username,auth_status}；弹层焦点管理（桌面自动聚焦、关闭恢复焦点）；消息列表商品缺失防护。
+- 约束保持：默认浅色、学校顶栏校易集右边、搜索无推荐、分类一行排序在下、无只看在售开关、中央发布直达、全部功能保留。
+### 自检
+- node --check app.js 通过；本地 http /、index.html、style.css、app.js、manifest.json、favicon.svg 均 200。
+- 搜索多词、#p 解析、手机号正则 node 镜像测试通过；grep 无只看在售/publishMenu/hotwords/dvh/mix-blend 残留；CSS 无 >320px 固定宽度（仅 720px 媒体查询）。
+- 未真机验证（375/320 截图、长按手感无设备环境）。
+### 下一轮（第5组）
+小程序迁移预留：CSS 变量对齐 TDesign、去 columns/dvh/mix-blend 复核、img 占位复核、storage 封装复核；完成后五组验收汇总并删 cron。
