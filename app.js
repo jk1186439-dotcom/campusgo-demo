@@ -143,7 +143,6 @@ $('#sortBtn').onclick=()=>openSheet('<h3>排序方式</h3>'+SORTS.map(s=>
  '<button class="ghost wide" data-sort="'+s[0]+'">'+(sortVal===s[0]?'✓ ':'')+s[1]+'</button>').join(''));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;
  sortVal=b.dataset.sort;$('#sortBtn').textContent=SORTS.find(s=>s[0]===sortVal)[1]+' ▾';closeSheet();render();});
-$('#onlySale').onchange=render;
 let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.target.value.trim();
  $('#clearSearch').hidden=!v;
  deb=setTimeout(()=>{searchQ=v;render();},220);});
@@ -162,7 +161,7 @@ function filtered(){
  let list=products.slice();
  if(db.cat&&db.cat!=='全部')list=list.filter(p=>p.cat===db.cat);
  if(searchQ)list=list.filter(p=>(p.title+p.cat+p.place).includes(searchQ.replace('教材','')));
- if($('#onlySale').checked)list=list.filter(p=>p.status==='on_sale');
+ list=list.filter(p=>p.status==='on_sale'); /* 默认只显示在售 */
  if(db.channel==='同校区')list=list.filter(p=>p.campus==='主校区');
  if(db.channel==='今日降价')list=list.filter(p=>p.drop);
  if(db.channel==='毕业清仓')list=list.filter(p=>p.seller==='阿哲'||p.title.includes('清仓')||p.title.includes('打包'));

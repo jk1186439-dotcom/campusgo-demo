@@ -45,9 +45,10 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
     <div class="channels" id="channels"><div class="indicator"></div></div>
     <div class="toolbar">
       <div class="chip-row" id="catChips" role="tablist" aria-label="分类"></div>
-      <button class="chip-btn" id="sortBtn">最新发布 ▾</button>
-      <label class="switch-wrap"><input type="checkbox" id="onlySale" checked><span></span>只看在售</label>
-      <span id="countLabel"></span>
+      <div class="sort-row">
+        <button class="chip-btn" id="sortBtn">最新发布 ▾</button>
+        <span id="countLabel"></span>
+      </div>
     </div>
     <div id="grid" class="masonry"></div>
     <div id="empty" class="empty glass" hidden>没有找到商品，换个关键词试试。</div>

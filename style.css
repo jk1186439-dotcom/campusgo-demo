@@ -77,14 +77,9 @@ main{max-width:980px;margin:0 auto;padding:8px 16px calc(var(--dock-h) + 42px)}
 .channels button{color:var(--sub);font-size:16px;white-space:nowrap;padding:2px 1px}
 .channels button.active{color:var(--ink);font-weight:700}
 .indicator{position:absolute;bottom:4px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--blue));transition:left .35s var(--spring),width .35s var(--spring);box-shadow:0 0 12px var(--cyan)}
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.toolbar{display:block;margin:8px 0 14px}
+.sort-row{display:flex;align-items:center;gap:10px;margin-top:8px}
 .toolbar select{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
-.switch-wrap{display:flex;gap:7px;align-items:center;color:var(--sub);font-size:13px;cursor:pointer}
-.switch-wrap input{display:none}
-.switch-wrap span{width:40px;height:23px;border-radius:99px;background:var(--glass2);border:1px solid var(--line);position:relative;transition:.25s}
-.switch-wrap span::after{content:"";position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.25s var(--spring)}
-.switch-wrap input:checked+span{background:var(--blue)}
-.switch-wrap input:checked+span::after{left:19px}
 #countLabel{color:var(--sub);font-size:13px;margin-left:auto}
 .masonry{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:14px;align-items:start}
 .masonry .col{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -203,12 +198,10 @@ input[type=range]{width:100%;accent-color:var(--cyan);height:36px}
 .school-pill{min-height:36px;padding:6px 12px;font-size:12px;white-space:nowrap;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
 .searchbox input{font-size:16px;-webkit-appearance:none;appearance:none}
 .searchbox input::-webkit-search-cancel-button{display:none}
-.chip-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px}
+.chip-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;width:100%;min-width:0;padding:2px;-webkit-overflow-scrolling:touch}
 .chip-row::-webkit-scrollbar{display:none}
 .chip-row button,.chip-btn{flex:none;min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--sub);font-size:14px;white-space:nowrap}
 .chip-row button.active{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;border-color:transparent;font-weight:700}
-.toolbar{flex-wrap:nowrap}
-.switch-wrap{min-height:44px;flex:none}
 #countLabel{flex:none}
 button,.entry,.row-card{min-height:44px}
 .channels button,.quick button,.seg button{min-height:44px}
@@ -228,4 +221,4 @@ button,.entry,.row-card{min-height:44px}
  #detailBar{width:calc(100vw - 16px)}
 }
 @media(max-width:360px){.brand strong{font-size:15px}.logo{width:36px;height:36px}.hero h1{font-size:24px}}
-@media(max-width:520px){#countLabel{display:none}.switch-wrap{font-size:12px}}
+
