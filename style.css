@@ -448,3 +448,64 @@ html[data-theme="light"] #dock button{color:#4a6b96}
  .hero h1{font-size:21px}.entries{gap:8px}}
 body[data-motion="eco"] #aurora i{animation:none}
 body[data-motion="reduce"] .card,body[data-motion="reduce"] .entry,body[data-motion="reduce"] .page.active{animation:none}
+
+/* ===== 丝滑加强版：物理动效层（只 transform/opacity） ===== */
+:root{--shrink:0;--parallax:0px}
+/* 光晕呼吸+滚动视差（位移≤30px，10s周期） */
+#aurora i:nth-child(1){animation:glowBreath 10s ease-in-out infinite alternate}
+#aurora i:nth-child(2){animation:glowBreath 12s ease-in-out -4s infinite alternate-reverse}
+@keyframes glowBreath{from{transform:translateY(calc(var(--parallax)*-.6)) scale(1)}
+ to{transform:translateY(var(--parallax)) scale(1.09)}}
+body[data-motion="eco"] #aurora i,body[data-motion="reduce"] #aurora i,body.lowfps #aurora i{animation:none}
+/* 主题切换0.4s渐变（首帧无此类） */
+html.theme-anim body,html.theme-anim .glass,html.theme-anim .card,html.theme-anim #topbar,
+html.theme-anim #dock,html.theme-anim #sheet,html.theme-anim button,html.theme-anim .hero{
+ transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease!important}
+/* 顶栏滚动连续收缩：标题/内距随 --shrink 插值（transform缩放避免重排抖动） */
+#topbar{transform-origin:top center}
+#topbar .brand{transform:scale(calc(1 - var(--shrink)*.09));transform-origin:left center;transition:none}
+#topbar .avatar-btn{transform:scale(calc(1 - var(--shrink)*.12))}
+#topbar{box-shadow:0 calc(var(--shrink)*10px) calc(var(--shrink)*24px) rgba(2,12,40,.28)}
+/* 页面方向滑动 */
+.page.active.from-right{animation:pageFromRight .42s var(--ease)}
+.page.active.from-left{animation:pageFromLeft .42s var(--ease)}
+@keyframes pageFromRight{from{opacity:0;transform:translateX(46px)}}
+@keyframes pageFromLeft{from{opacity:0;transform:translateX(-46px)}}
+body[data-motion="reduce"] .page.active{animation:none}
+/* 液态导航滑块：transform滑动+拉长挤压（JS驱动scaleX），弹簧曲线 */
+#dockPill{left:0;transform-origin:center;will-change:transform;
+ transition:transform .52s var(--nav-spring),width .52s var(--nav-spring)}
+#dock button.active svg{animation:navBounce .5s var(--spring)}
+@keyframes navBounce{0%{transform:scale(.8) translateY(2px)}55%{transform:scale(1.38) translateY(-3px)}100%{transform:scale(1.25) translateY(-1px)}}
+/* 卡片触摸高光跟随手指 */
+.card .glare{background:radial-gradient(220px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.34),transparent 62%)}
+.card.touching .glare{opacity:1}
+.card{will-change:auto}
+.card.touching{will-change:transform}
+/* 收藏实心形变 */
+.fav-mini,.icon-only{transition:transform .35s var(--spring),color .25s,background .25s}
+.fav-mini.on{color:#ff4d6d;text-shadow:0 0 14px rgba(255,77,109,.75)}
+.fav-morph{animation:favMorph .5s var(--spring)}
+@keyframes favMorph{0%{transform:scale(.55) rotate(-14deg)}45%{transform:scale(1.5) rotate(6deg)}72%{transform:scale(.92)}100%{transform:scale(1)}}
+/* 抽屉把手加大热区+跟手 */
+.sheet-handle{height:28px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.sheet-handle::after{content:"";width:44px;height:5px;border-radius:99px;background:var(--sub);opacity:.55}
+#sheet{touch-action:pan-y;will-change:transform}
+#scrim{transition:opacity .35s ease}
+/* 详情边缘返回跟手 */
+#detail{will-change:transform,opacity;touch-action:pan-y}
+main{transition:none}
+/* toast 排队滑出 */
+#toast.toast-out{animation:toastOut .26s var(--ease) forwards}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,-26px) scale(.94)}}
+#toast{touch-action:none}
+/* 按钮水波纹触摸点（既有委托）+主按钮能量光晕扩散 */
+.primary{position:relative}
+.primary:active{box-shadow:0 0 0 8px rgba(56,189,248,.22),0 10px 26px rgba(56,189,248,.55)}
+.ripple{background:radial-gradient(circle,rgba(255,255,255,.5),rgba(56,189,248,.22) 60%,transparent 70%)}
+/* 低帧降级：关视差/倾斜高光、减模糊 */
+body.lowfps .card .glare{display:none}
+body.lowfps .glass{backdrop-filter:blur(8px) saturate(130%);-webkit-backdrop-filter:blur(8px) saturate(130%)}
+body.lowfps #topbar,body.lowfps #dock{backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
+@media(prefers-reduced-motion:reduce){
+ #aurora i{animation:none}.page.active{animation:none}#dockPill{transition-duration:.01ms}}
