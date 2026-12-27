@@ -126,3 +126,15 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 ### 自检
 - node --check app.js 通过；本地 http 验证见本轮报告。
 - 未真机验证（帧率/手势/375·320 截图无设备环境）；未 git 提交（主助手推送同步）。
+
+## 第5组 小程序迁移预留（2026-12-28）
+备份：index.prev.html / style.prev.css / app.prev.js（本轮开始时覆盖）
+- TDesign Token 别名：style.css 末尾新增 --td-brand-color/hover/active/light/disabled、--td-text-color-primary/secondary/placeholder/anti、--td-bg-color-page/container/secondarycontainer、--td-border-level-1/2-color、--td-component-border、--td-success/warning/error-color、--td-radius-small/default/large/round、--td-spacer(-s)、--td-shadow-1/2、--td-font-size-s/base/l/xl，全部引用本站原变量，深浅主题自动跟随，迁移 WXSS 直接对应。
+- 去不兼容特性复核：无 CSS 多列 columns、无 dvh、无 mix-blend-mode（grep 仅命中迁移说明注释本身）；3 处 display:inline-block（启动字母/徽章/对勾）改 inline-flex，行内元素全 flex 化；瀑布流 JS 双列分配，注释标注可换 Skyline grid-view masonry。
+- img 占位：求购卡、消息列表缩略图由内联 svg 改 thumbImg <img>（与商品卡/详情一致，懒加载+显影），入口图标保留 svg（迁移换 icon 组件）；占位图可替换真实 URL/image 组件。
+- canvas/仅网页标注：本站无 canvas 背景；app.js 注释标注仅网页效果（rAF 低帧检测、收藏粒子/飞心、共享元素克隆转场、backdrop-filter）及小程序降级方案；index.html 标注启动动画/极光/毛玻璃降级。
+- 页面结构注释：index.html 首页/求购/消息/我的/详情、app.js 首页/详情/求购·消息·我的/发布，齐全，标注迁移拆独立页面。
+### 自检
+- node --check app.js 通过；本地 http /、index.html、style.css、app.js、manifest.json、favicon.svg 均 200。
+- grep 确认无 inline-block/dvh/mix-blend/columns 属性残留（仅注释提及）；--td-* 别名已写入。
+- 未真机验证；未 git 提交（主助手推送同步）。五组清单至此全部落地，待主助手验收汇总。

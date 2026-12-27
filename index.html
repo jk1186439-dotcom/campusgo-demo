@@ -62,20 +62,20 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
     <div id="empty" class="empty glass" hidden><div class="empty-art" aria-hidden="true">⌕</div><p>没有找到商品</p><small>换个关键词或分类试试</small><button class="ghost" id="emptyReset">清空筛选</button></div>
   </section>
 
-  <!-- 页面：求购 -->
+  <!-- 页面：求购（迁移时拆为独立小程序页面） -->
   <section class="page" id="page-want">
     <h2 class="page-title">求购广场</h2>
     <div id="wantList"></div>
     <button class="primary wide" id="addWant">发布求购</button>
   </section>
 
-  <!-- 页面：消息 -->
+  <!-- 页面：消息（迁移时拆为独立小程序页面） -->
   <section class="page" id="page-msg">
     <h2 class="page-title">消息</h2>
     <div id="chatList"></div>
   </section>
 
-  <!-- 页面：我的 -->
+  <!-- 页面：我的（迁移时拆为独立小程序页面） -->
   <section class="page" id="page-me">
     <div class="profile glass">
       <div class="avatar-ring"><div class="avatar" id="avatar">林</div></div>
@@ -110,7 +110,8 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 
 <div id="scrim" hidden></div>
 
-<!-- 页面：详情 -->
+<!-- 页面：详情（迁移时拆为独立小程序页面）；发布为中央 + 弹层，见 app.js 页面：发布 -->
+<!-- 仅网页：启动动画/极光光晕/毛玻璃，迁移小程序用静态渐变+半透明底降级 -->
 <div id="detail" hidden>
   <button id="detailBack">‹ 返回</button>
   <div id="detailHero"></div>

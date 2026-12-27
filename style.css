@@ -41,7 +41,7 @@ body[data-motion="reduce"] *,body[data-motion="reduce"] *::before,body[data-moti
 @keyframes logoIn{from{transform:scale(.4);opacity:0}}
 @keyframes shine{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
 .splash-name{font-size:34px;font-weight:800;letter-spacing:2px}
-.splash-name span{display:inline-block;animation:letter .5s var(--spring) both}
+.splash-name span{display:inline-flex;animation:letter .5s var(--spring) both}
 .splash-name span:nth-child(n){animation-delay:calc(var(--i,0)*60ms)}
 @keyframes letter{from{opacity:0;transform:translateY(16px)}}
 #splash p{color:var(--sub)}
@@ -177,7 +177,7 @@ input[type=range]{width:100%;accent-color:var(--cyan);height:36px}
 .avatar-ring{padding:3px;border-radius:50%;background:conic-gradient(from 0deg,var(--cyan),var(--violet),var(--blue),var(--cyan));animation:spin 6s linear infinite}
 .avatar{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet))}
 .profile p{color:var(--sub);font-size:13px}
-.badge{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:99px;background:rgba(50,214,160,.16);color:var(--ok);font-size:12px}
+.badge{display:inline-flex;margin-top:6px;padding:3px 11px;border-radius:99px;background:rgba(50,214,160,.16);color:var(--ok);font-size:12px}
 .stats{display:flex;justify-content:space-around;padding:18px;margin-top:14px;text-align:center}
 .stats b{font-size:22px;display:block}.stats span{color:var(--sub);font-size:12px}
 .menu,.settings{padding:8px 18px;margin-top:14px}
@@ -535,7 +535,7 @@ body.lowfps #topbar,body.lowfps #dock{backdrop-filter:blur(14px) saturate(140%);
 .swipe-actions-row{position:absolute;right:0;top:0;bottom:0;width:88px;display:flex}
 .swipe-actions-row button{flex:1;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;border:0;font-weight:700;min-height:44px}
 .btn-success{background:linear-gradient(135deg,#10b981,#059669)!important}
-.check-draw{display:inline-block;animation:checkPop .45s var(--spring)}
+.check-draw{display:inline-flex;animation:checkPop .45s var(--spring)}
 @keyframes checkPop{0%{transform:scale(.3) rotate(-30deg);opacity:0}60%{transform:scale(1.35)}100%{transform:scale(1);opacity:1}}
 .shake{animation:shakeX .4s;border-color:#f43f5e!important;box-shadow:0 0 0 4px rgba(244,63,94,.2)!important}
 @keyframes shakeX{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}90%{transform:translateX(2px)}}
@@ -560,3 +560,18 @@ body.lowfps #topbar,body.lowfps #dock{backdrop-filter:blur(14px) saturate(140%);
 @keyframes emptyFloat{from{transform:translateY(0)}to{transform:translateY(-8px)}}
 body[data-motion="reduce"] .empty-art,body[data-motion="eco"] .empty-art{animation:none}
 .price,.stats b,.bargain-price{font-variant-numeric:tabular-nums}
+
+/* ===== 第5组 小程序迁移预留：TDesign Token 别名（迁移 WXSS 时直接对应 --td-* 变量，深浅主题随原变量自动切换） ===== */
+:root{
+--td-brand-color:var(--blue);--td-brand-color-hover:var(--cyan);--td-brand-color-active:var(--violet);
+--td-brand-color-light:var(--glass2);--td-brand-color-disabled:var(--sub);
+--td-text-color-primary:var(--ink);--td-text-color-secondary:var(--sub);--td-text-color-placeholder:var(--sub);
+--td-text-color-anti:#fff;--td-bg-color-page:var(--bg);--td-bg-color-container:var(--glass);
+--td-bg-color-secondarycontainer:var(--glass2);--td-border-level-1-color:var(--line);
+--td-border-level-2-color:var(--line);--td-component-border:var(--line);
+--td-success-color:var(--ok);--td-warning-color:var(--price);--td-error-color:var(--price);
+--td-radius-small:var(--r-s);--td-radius-default:var(--r);--td-radius-large:var(--r);--td-radius-round:var(--pill);
+--td-spacer:var(--sp);--td-spacer-s:var(--sp-s);--td-shadow-1:var(--shadow);--td-shadow-2:var(--shadow);
+--td-font-size-s:12.5px;--td-font-size-base:14px;--td-font-size-l:17px;--td-font-size-xl:23px}
+/* 迁移说明：本站未用 CSS 多列 columns / dvh / mix-blend-mode / inline 布局（行内元素均 flex/inline-flex），
+   瀑布流为 JS 双列分配，迁移小程序可换 Skyline grid-view type="masonry"；高度用 vh+safe-area，迁移换 rpx/100vh。 */

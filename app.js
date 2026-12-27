@@ -175,7 +175,8 @@ function openLogin(){let code='',left=0,timer=null;
  setTimeout(()=>{if(document.body.contains(sp))close();},1750);
  window._replaySplash=()=>location.reload();
 })();
-/* 星空为 CSS 背景（浅色隐藏），无 canvas 背景动画，便于迁移小程序 */
+/* 星空为 CSS 背景（浅色隐藏），无 canvas 背景动画，便于迁移小程序。
+   仅网页效果（迁移小程序需降级）：rAF 低帧检测、收藏粒子/飞心、共享元素克隆转场、backdrop-filter 毛玻璃——小程序用 CSS 动画+半透明底替代。 */
 
 /* ===== 页面：首页 ===== */
 $('#entries').innerHTML=ENTRIES.map((e,i)=>'<button class="entry" style="animation-delay:'+(i*40)+'ms" data-k="'+e[2]+'">'+svg(e[1])+'<span>'+e[0]+'</span></button>').join('');
@@ -469,7 +470,7 @@ function openSwipe(){
 
 /* ===== 页面：求购 / 消息 / 我的 ===== */
 function renderWants(){$('#wantList').innerHTML=db.wants.map(w=>
- '<div class="row-card glass"><div class="thumb" style="background:linear-gradient(140deg,#3478ff,#8b5cf6)">'+svg('book')+'</div>'
+ '<div class="row-card glass"><div class="thumb" style="background:linear-gradient(140deg,#3478ff,#8b5cf6)">'+thumbImg('book')+'</div>'
  +'<div><b>'+esc(w.title)+'</b><p>'+w.who+' · '+w.school+'</p></div>'
  +'<div class="sp"><span class="price" style="font-size:16px">'+esc(w.budget)+'</span><br><button class="ghost" data-reply="'+w.id+'">带商品回复</button></div></div>').join('');
  $$('#wantList [data-reply]').forEach(b=>b.onclick=()=>{if(needLogin())return;toast('已把你的在售商品发给求购同学（演示）');});}
@@ -484,7 +485,7 @@ function renderChats(){const keys=Object.keys(db.chats);
  $('#msgDot').hidden=!keys.length;$('#msgDot').textContent=keys.length||'';
  $('#chatList').innerHTML=keys.length?keys.map(k=>{const p=products.find(x=>'p'+x.id===k);if(!p)return '';
   const last=db.chats[k][db.chats[k].length-1];
-  return '<div class="swipe-row"><div class="swipe-actions-row"><button data-del-chat="'+p.id+'">删除</button></div><div class="row-card glass" data-chat="'+p.id+'"><div class="thumb" style="background:'+grad(p)+'">'+svg(p.icon)+'</div>'
+  return '<div class="swipe-row"><div class="swipe-actions-row"><button data-del-chat="'+p.id+'">删除</button></div><div class="row-card glass" data-chat="'+p.id+'"><div class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</div>'
   +'<div><b>'+p.seller+'</b><p>'+esc(last.t||('报价 ¥'+last.offer))+'</p></div>'
   +'<div class="sp"><span class="price" style="font-size:16px">¥'+p.price+'</span></div></div></div>';}).join('')
  :'<div class="empty glass">还没有聊天，去商品详情点「沟通」试试。</div>';
@@ -548,7 +549,7 @@ $('#schoolBtn').onclick=()=>openSheet('<h3>选择学校</h3>'
 document.addEventListener('click',e=>{const b=e.target.closest('[data-school]');
  if(b){$('#schoolBtn').textContent=b.dataset.school+' ▾';closeSheet();toast('已切换到 '+b.dataset.school+'（演示商品以南湖学院为主）');}});
 
-/* ===== 底部导航 / 页面：发布 ===== */
+/* ===== 页面：发布（中央 + 直达发布闲置弹层；迁移时拆为独立小程序页面）/ 底部导航 ===== */
 const PAGE_ORDER=['home','want','msg','me'];let curPage='home';
 function setPage(name){const dir=PAGE_ORDER.indexOf(name)>=PAGE_ORDER.indexOf(curPage)?1:-1;curPage=name;
  $$('.page').forEach(p=>{const on=p.id==='page-'+name;p.classList.toggle('active',on);
