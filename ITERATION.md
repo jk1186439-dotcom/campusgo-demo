@@ -88,3 +88,14 @@ MotionLab 导航/卡片/转场：fabnav 发布按钮、liquidnav/tabbar/dock、i
 - node --check app.js 通过；本地 http /、style.css、app.js、manifest.json、favicon.svg 均 200。
 - grep 确认无只看在售/publishMenu/hotwords 残留。
 - 未真机验证（帧率、手势跟手、375/320 截图无设备环境）；未 git 提交（主助手推送同步）。
+
+## 默认浅色主题（2026-12-28 凌晨）
+备份：index.prev.html / style.prev.css / app.prev.js（本轮开始时覆盖）
+- 新用户默认浅色：seed `settings.theme='light'`，head 首帧脚本无保存数据时直接渲染 light，无先深后浅闪烁。
+- 旧 dark 一次性迁移：新增 `themeLightDefaultMigrated` 标记；未迁移的旧 `dark` 在 head 首帧阶段改为 `light` 并持久化，app.js 同步兜底迁移。
+- 已保存选择尊重：迁移完成后手动选择的深色、浅色、跟随系统均保留；旧 light/auto 不被改写，仅补迁移标记。
+- 深蓝夜空、液态玻璃、丝滑动效与既有布局保持不变。
+### 自检
+- 首帧脚本模拟 9 例通过：新用户 light、旧 dark→light、旧 light/auto 尊重、迁移后 dark/light/auto 尊重、非法值→light。
+- `node --check app.js` 通过；本地 http `/`、index.html、style.css、app.js、manifest.json、favicon.svg 均 200。
+- 未 git 提交（主助手推送同步）。

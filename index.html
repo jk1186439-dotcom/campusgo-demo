@@ -6,12 +6,16 @@
 <title>校易集 CampusGo V2.0 · 未来科技版演示</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef4ff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#07142e">
-<script>/* 首帧主题：渲染前按 storage 决定，避免先深后浅闪烁（迁移小程序时对应 app.js onLaunch 读 storage） */
-(function(){var t='dark';try{var db=JSON.parse(localStorage.getItem('campusgo_demo_v2')||'{}');
-t=(db.settings&&db.settings.theme)||'dark';/* 默认深蓝夜空，用户保存的选择优先 */}catch(e){}
+<script>/* 首帧主题：新用户默认浅色；旧 dark 一次性迁移 light；迁移后尊重已保存的深色/浅色/跟随系统，避免闪烁 */
+(function(){var t='light';try{var raw=localStorage.getItem('campusgo_demo_v2');var db=raw?JSON.parse(raw):null;
+if(db&&typeof db==='object'&&!Array.isArray(db)){db.settings=(db.settings&&typeof db.settings==='object')?db.settings:{};
+t=db.settings.theme;
+if(!db.themeLightDefaultMigrated){if(t==='dark'||['dark','light','auto'].indexOf(t)<0)t='light';
+db.settings.theme=t;db.themeLightDefaultMigrated=true;localStorage.setItem('campusgo_demo_v2',JSON.stringify(db));}
+else if(['dark','light','auto'].indexOf(t)<0)t='light';}}catch(e){t='light';}
 var dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
 document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
-<meta name="description" content="校易集 CampusGo 校园二手交易演示：深蓝夜空液态玻璃、议价聊天、随便逛逛。虚构演示数据。">
+<meta name="description" content="校易集 CampusGo 校园二手交易演示：默认浅色液态玻璃，可切换深蓝夜空，议价聊天、随便逛逛。虚构演示数据。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">

@@ -95,15 +95,19 @@ function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
  {id:1,title:'求购高等数学同济第七版',budget:'30 以内',who:'一颗橙子',school:'嘉兴南湖学院'},
  {id:2,title:'求一辆二手自行车代步',budget:'300 以内',who:'Emma',school:'嘉兴南湖学院'},
  {id:3,title:'求 Switch 健身环',budget:'200 以内',who:'大卫',school:'嘉兴学院'}],
- settings:{theme:'dark',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},seenSplash:false,channel:'推荐',cat:'全部'};}
+ settings:{theme:'light',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},themeLightDefaultMigrated:true,seenSplash:false,channel:'推荐',cat:'全部'};}
 /* storage 接口封装：迁移小程序时替换为 wx.getStorageSync/setStorageSync，业务代码不直连 localStorage */
 const storage={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
  remove(k){try{localStorage.removeItem(k);}catch(e){}}};
 db=storage.get(KEY)||seedDb();
-/* 旧 localStorage dark 一次性迁移为 light（之后用户手动选深色不再迁移） */
+db.settings=(db.settings&&typeof db.settings==='object')?db.settings:{};
+/* 默认浅色：旧 dark 一次性迁移 light；迁移后尊重用户保存的深色/浅色/跟随系统 */
+if(!db.themeLightDefaultMigrated){
+ if(db.settings.theme==='dark'||!['dark','light','auto'].includes(db.settings.theme))db.settings.theme='light';
+ db.themeLightDefaultMigrated=true;db.themeMigrated=true;storage.set(KEY,db);
+}else if(!['dark','light','auto'].includes(db.settings.theme)){db.settings.theme='light';storage.set(KEY,db);}
 if(!db.motionInit){db.motionInit=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!db.motionTouched)db.settings.motion='reduce';}
-if(!db.themeMigrated){db.themeMigrated=true;storage.set(KEY,db);}/* 深蓝夜空为默认主题，保留用户已保存选择 */
 const save=()=>storage.set(KEY,db);
 const buzz=ms=>{try{if(db.settings.motion!=='reduce'&&navigator.vibrate)navigator.vibrate(ms||12);}catch(e){}};/* 触感：仅关键操作 */
 const rafThrottle=fn=>{let q=false;return(...a)=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;fn(...a);});};};
