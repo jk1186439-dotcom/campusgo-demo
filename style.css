@@ -516,3 +516,47 @@ body.lowfps #topbar,body.lowfps #dock{backdrop-filter:blur(14px) saturate(140%);
 #reserveBtn:disabled{opacity:.55}
 .demo-hint{color:var(--sub);font-size:13px;line-height:1.6;margin:8px 0}
 #codeHint{color:var(--price);font-weight:700}
+
+/* ===== 通用液态玻璃丝滑规范查漏补齐 ===== */
+:root{--speed:1}
+.hero{transition:padding .45s var(--ease)}
+.hero.searching h1,.hero.searching p{opacity:.35;transform:scale(.97);transform-origin:left}
+.hero h1,.hero p{transition:opacity .35s,transform .45s var(--spring)}
+.hero.searching .searchbox{box-shadow:0 0 0 4px rgba(56,189,248,.22),var(--shadow)}
+.search-cancel{min-height:44px;padding:0 14px;border-radius:var(--pill);background:var(--glass);border:1px solid var(--line);color:var(--ink);margin-top:8px;animation:riseIn .35s var(--ease)}
+.chip-row{position:relative}
+#catPill{position:absolute;left:0;top:0;height:100%;border-radius:var(--pill);background:var(--grad);box-shadow:var(--grad-shadow);transition:transform .5s var(--nav-spring),width .5s var(--nav-spring);pointer-events:none}
+.chip-row button{position:relative;z-index:1}
+.chip-row button.active{background:transparent;box-shadow:none}
+.thumb-img.reveal{filter:blur(12px);opacity:.4;transition:filter .6s var(--ease),opacity .6s}
+.thumb-img.reveal.loaded{filter:blur(0);opacity:1}
+.swipe-row{position:relative;overflow:hidden;border-radius:var(--r);margin-bottom:10px}
+.swipe-row .row-card{position:relative;z-index:1;margin:0;touch-action:pan-y;will-change:transform}
+.swipe-actions-row{position:absolute;right:0;top:0;bottom:0;width:88px;display:flex}
+.swipe-actions-row button{flex:1;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;border:0;font-weight:700;min-height:44px}
+.btn-success{background:linear-gradient(135deg,#10b981,#059669)!important}
+.check-draw{display:inline-block;animation:checkPop .45s var(--spring)}
+@keyframes checkPop{0%{transform:scale(.3) rotate(-30deg);opacity:0}60%{transform:scale(1.35)}100%{transform:scale(1);opacity:1}}
+.shake{animation:shakeX .4s;border-color:#f43f5e!important;box-shadow:0 0 0 4px rgba(244,63,94,.2)!important}
+@keyframes shakeX{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}90%{transform:translateX(2px)}}
+.range-wrap{position:relative;padding-top:30px}
+.range-bubble{position:absolute;top:0;transform:translateX(-50%) scale(.8);opacity:0;background:var(--grad);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:var(--pill);transition:opacity .25s,transform .35s var(--spring);pointer-events:none;white-space:nowrap}
+.range-wrap.dragging .range-bubble{opacity:1;transform:translateX(-50%) scale(1)}
+.range-wrap input[type=range]{width:100%}
+.range-wrap.dragging input[type=range]::-webkit-slider-thumb{transform:scale(1.35)}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:10px 0}
+.stepper button{width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--line);color:var(--ink);font-size:20px}
+.stepper span{font-size:20px;font-weight:800;min-width:76px;text-align:center;font-variant-numeric:tabular-nums}
+.step-roll{animation:stepRoll .35s var(--spring)}
+@keyframes stepRoll{from{transform:translateY(8px);opacity:.3}}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;min-height:44px}
+.switch{width:52px;height:32px;border-radius:var(--pill);background:var(--glass2);border:1px solid var(--line);position:relative;transition:background .3s;flex:none}
+.switch i{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(2,12,40,.3);transition:transform .4s var(--spring)}
+.switch.on{background:var(--grad)}
+.switch.on i{transform:translateX(20px)}
+.seg-sm{flex:none}
+.seg-sm button{min-height:38px;padding:0 12px}
+.empty-art{animation:emptyFloat 3s ease-in-out infinite alternate}
+@keyframes emptyFloat{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+body[data-motion="reduce"] .empty-art,body[data-motion="eco"] .empty-art{animation:none}
+.price,.stats b,.bargain-price{font-variant-numeric:tabular-nums}
