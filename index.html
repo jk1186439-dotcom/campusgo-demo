@@ -8,10 +8,12 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#050816">
 <script>/* 首帧主题：渲染前按 storage 决定，避免先深后浅闪烁（迁移小程序时对应 app.js onLaunch 读 storage） */
 (function(){var t='light';try{var db=JSON.parse(localStorage.getItem('campusgo_demo_v2')||'{}');
-t=(db.settings&&db.settings.theme)||'light';}catch(e){}
+t=(db.settings&&db.settings.theme)||'light';if(t==='dark'&&!db.themeMigrated)t='light';/* 旧版 dark 一次性迁移 light */}catch(e){}
 var dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
 document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 <meta name="description" content="校易集 CampusGo 校园二手交易演示：液态玻璃、极光背景、议价聊天、随便逛逛。虚构演示数据。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="light">
@@ -50,8 +52,10 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
         <span id="countLabel"></span>
       </div>
     </div>
+    <div id="pullHint" aria-hidden="true">↓ 下拉刷新</div>
     <div id="grid" class="masonry"></div>
-    <div id="empty" class="empty glass" hidden>没有找到商品，换个关键词试试。</div>
+    <div id="loadMore" class="load-more">上滑加载更多</div>
+    <div id="empty" class="empty glass" hidden><div class="empty-art" aria-hidden="true">⌕</div><p>没有找到商品</p><small>换个关键词或分类试试</small><button class="ghost" id="emptyReset">清空筛选</button></div>
   </section>
 
   <!-- 页面：求购 -->

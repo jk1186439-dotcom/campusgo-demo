@@ -101,6 +101,8 @@ const storage={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){r
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
  remove(k){try{localStorage.removeItem(k);}catch(e){}}};
 db=storage.get(KEY)||seedDb();
+/* 旧 localStorage dark 一次性迁移为 light（之后用户手动选深色不再迁移） */
+if(!db.themeMigrated){if(db.settings&&db.settings.theme==='dark')db.settings.theme='light';db.themeMigrated=true;storage.set(KEY,db);}
 const save=()=>storage.set(KEY,db);
 const products=SEED.map((s,i)=>({id:i+1,title:s[0],price:s[1],orig:s[2],cond:s[3],cat:s[4],place:s[5],icon:s[6],seller:SELLERS[s[7]],school:i%7===6?'嘉兴学院':'嘉兴南湖学院',campus:i%5===4?'东校区':'主校区',status:i%13===12?'reserved':'on_sale',fav:3+((i*7)%40),views:40+((i*37)%600),h:150+((i*53)%110),drop:i%4===0,days:i%9}));
 let cur=null,lastScroll=0,searchQ='';
@@ -171,16 +173,25 @@ function filtered(){
  else if(s==='drop')list.sort((a,b)=>(b.orig-b.price)-(a.orig-a.price));
  else list.sort((a,b)=>a.days-b.days);
  return list;}
-function render(){
- const list=filtered();
+let shown=20;const PAGE=20;
+/* MotionLab load/skeleton 骨架屏 */
+function showSkeleton(){const cols=innerWidth>=1100?4:innerWidth>=720?3:2;
+ $('#grid').style.setProperty('--cols',cols);
+ const one='<div class="skel"><i class="sk-img"></i><i class="sk-line"></i><i class="sk-line sk-short"></i></div>';
+ $('#grid').innerHTML=Array.from({length:cols},()=>'<div class="col">'+one+one+'</div>').join('');
+ $('#empty').hidden=true;$('#loadMore').textContent='加载中…';}
+function render(keep){
+ const list=filtered();if(!keep)shown=PAGE;
+ const page=list.slice(0,shown);
  $('#countLabel').textContent=list.length+' 件';
  $('#empty').hidden=list.length>0;
  const cols=innerWidth>=1100?4:innerWidth>=720?3:2;
  $('#grid').style.setProperty('--cols',cols);
  const colHtml=Array.from({length:cols},()=>''),colH=Array(cols).fill(0);
- list.forEach((p,i)=>{let m=0;for(let k=1;k<cols;k++)if(colH[k]<colH[m])m=k;
+ page.forEach((p,i)=>{let m=0;for(let k=1;k<cols;k++)if(colH[k]<colH[m])m=k;
   colH[m]+=p.h+118;colHtml[m]+=cardHtml(p,i);});
  $('#grid').innerHTML=colHtml.map(h=>'<div class="col">'+h+'</div>').join('');
+ $('#loadMore').textContent=list.length===0?'':(shown>=list.length?'— 已经到底啦，共 '+list.length+' 件 —':'上滑加载更多（'+page.length+'/'+list.length+'）');
  function cardHtml(p,i){
   const on=db.favs.includes(p.id);
   return '<article class="card" data-id="'+p.id+'" style="animation-delay:'+Math.min(i,10)*35+'ms" tabindex="0" aria-label="'+esc(p.title)+'">'
@@ -216,12 +227,12 @@ function toggleFav(id,el){if(needLogin())return;
  if(i>=0){db.favs.splice(i,1);toast('已取消收藏');}
  else{db.favs.push(id);toast('收藏成功，降价会提醒你');
   if(el){const r=el.getBoundingClientRect();particles(r.left+r.width/2,r.top+r.height/2);}}
- save();render();syncDetailFav();renderMe();}
+ save();render(true);syncDetailFav();renderMe();}
 
 /* ===== 页面：详情 ===== */
 function openDetail(id,cardEl){
  cur=products.find(p=>p.id===id);if(!cur)return;
- const show=()=>{const d=$('#detail');d.hidden=false;document.body.style.overflow='hidden';
+ const show=()=>{const d=$('#detail');d.hidden=false;document.body.style.top=(-lastScroll)+'px';document.body.classList.add('locked');
   $('#detailHero').style.background=grad(cur);
   $('#detailHero').innerHTML=thumbImg(cur.icon)+'<span class="demo-tag" style="top:64px">虚构演示商品</span>';
   $('#detailBody').innerHTML='<span class="tag" style="position:static">'+cur.cat+' · '+cur.cond+'</span>'
@@ -250,7 +261,7 @@ function openDetail(id,cardEl){
 }
 function syncDetailFav(){if(!cur)return;const on=db.favs.includes(cur.id);
  const b=$('#favBtn');b.classList.toggle('on',on);b.textContent=on?'♥':'♡';}
-function closeDetail(){$('#detail').hidden=true;document.body.style.overflow='';window.scrollTo(0,lastScroll);}
+function closeDetail(){$('#detail').hidden=true;document.body.classList.remove('locked');document.body.style.top='';window.scrollTo(0,lastScroll);}
 $('#detailBack').onclick=closeDetail;
 $('#favBtn').onclick=e=>{if(cur)toggleFav(cur.id,e.currentTarget);};
 $('#shareBtn').onclick=()=>{const url=location.href.split('#')[0]+'#p'+(cur?cur.id:'');
@@ -429,6 +440,32 @@ let lastY=0;addEventListener('scroll',()=>{const y=scrollY;
  if(y<lastY-4)$('#dock').classList.remove('hide');lastY=y;},{passive:true});
 let rzT;addEventListener('resize',()=>{movePill();moveIndicator();clearTimeout(rzT);rzT=setTimeout(render,200);});
 
+
+/* MotionLab button/ripple 水波纹（委托，触屏生效） */
+document.addEventListener('pointerdown',e=>{
+ if(db.settings.motion==='reduce'||db.settings.motion==='eco')return;
+ const t=e.target.closest('button,.entry,.row-card');if(!t||t.id==='publishBtn')return;
+ const r=t.getBoundingClientRect(),d=Math.max(r.width,r.height);
+ const sp=document.createElement('span');sp.className='ripple';
+ sp.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';
+ t.appendChild(sp);setTimeout(()=>sp.remove(),600);});
+/* MotionLab trans/pullrefresh 下拉刷新（首页顶部下拉，骨架屏后重渲染） */
+(function(){let y0=null,pulling=false;
+ addEventListener('touchstart',e=>{if(scrollY<=0&&$('#page-home').classList.contains('active')&&$('#detail').hidden)y0=e.touches[0].clientY;},{passive:true});
+ addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;
+  if(dy>24){pulling=true;const h=$('#pullHint');h.classList.add('show');h.classList.toggle('ready',dy>84);
+   h.textContent=dy>84?'↑ 松开刷新':'↓ 下拉刷新';}},{passive:true});
+ addEventListener('touchend',()=>{if(pulling&&$('#pullHint').classList.contains('ready')){
+   $('#pullHint').textContent='刷新中…';showSkeleton();
+   setTimeout(()=>{render();toast('已刷新');$('#pullHint').classList.remove('show','ready');},650);}
+  else $('#pullHint').classList.remove('show','ready');
+  y0=null;pulling=false;});})();
+/* 触底加载分页（IntersectionObserver，演示数据分页） */
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&$('#page-home').classList.contains('active')){
+ const total=filtered().length;
+ if(shown<total){shown+=PAGE;render(true);}}},{rootMargin:'320px'}).observe($('#loadMore'));
+$('#emptyReset').onclick=()=>{searchQ='';$('#search').value='';db.cat='全部';save();renderCats();render();};
+
 /* init */
-applySettings();renderCats();render();renderWants();renderChats();renderMe();
+applySettings();renderCats();showSkeleton();setTimeout(render,db.settings.motion==='reduce'?0:520);renderWants();renderChats();renderMe();
 requestAnimationFrame(()=>{movePill();moveIndicator();});

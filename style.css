@@ -222,3 +222,32 @@ button,.entry,.row-card{min-height:44px}
 }
 @media(max-width:360px){.brand strong{font-size:15px}.logo{width:36px;height:36px}.hero h1{font-size:24px}}
 
+
+/* ===== 迭代第1+2组 ===== */
+/* MotionLab bg/blobs：浅色柔和光斑漂移（替代极光/星空，CSS 实现可迁移小程序） */
+html[data-theme="light"] #aurora i{filter:blur(90px);opacity:.5;animation-duration:26s}
+html[data-theme="light"] #aurora{background:linear-gradient(180deg,#f4f8ff,var(--bg) 60%)}
+body[data-motion="eco"] #aurora i{animation:none}
+/* MotionLab button/press + button/ripple：触屏按压形变与水波纹 */
+button,.card,.entry,.row-card{position:relative;overflow:hidden}
+.card,.entry{transition:transform .18s var(--ease)}
+button:active,.entry:active,.row-card:active{transform:scale(.96)}
+.card:active{transform:scale(.97)}
+.ripple{position:absolute;border-radius:50%;background:rgba(52,120,255,.28);transform:scale(0);pointer-events:none;animation:ripple .55s var(--ease) forwards}
+@keyframes ripple{to{transform:scale(2.6);opacity:0}}
+body[data-motion="reduce"] .ripple{display:none}
+/* MotionLab trans/pullrefresh 下拉刷新提示 */
+#pullHint{height:0;overflow:hidden;text-align:center;color:var(--sub);font-size:13px;transition:height .25s var(--ease)}
+#pullHint.show{height:36px;line-height:36px}
+#pullHint.ready{color:var(--blue);font-weight:700}
+/* MotionLab load/skeleton + load/shimmer 骨架屏流光 */
+.skel{border-radius:20px;background:var(--glass);border:1px solid var(--line);overflow:hidden;margin-bottom:14px}
+.skel i{display:block;background:linear-gradient(100deg,var(--glass2) 40%,rgba(255,255,255,.55) 50%,var(--glass2) 60%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+.skel .sk-img{height:170px}.skel .sk-line{height:14px;margin:12px;border-radius:7px}.skel .sk-short{width:55%}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+body[data-motion="reduce"] .skel i{animation:none}
+.load-more{text-align:center;color:var(--sub);font-size:13px;padding:18px 0 6px}
+.empty-art{font-size:52px;color:var(--cyan);line-height:1;margin-bottom:8px}
+.empty p{color:var(--ink);font-weight:700}.empty small{display:block;margin:4px 0 14px}
+/* 详情锁滚动 position:fixed 方案（iOS 防背景滚动） */
+body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
