@@ -251,3 +251,63 @@ body[data-motion="reduce"] .skel i{animation:none}
 .empty p{color:var(--ink);font-weight:700}.empty small{display:block;margin:4px 0 14px}
 /* 详情锁滚动 position:fixed 方案（iOS 防背景滚动） */
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+
+/* ===== 迭代第3组 MotionLab 导航/卡片/转场 ===== */
+/* MotionLab nav/fabnav：中央发布凸起+按压形变（去掉 conic 旋转） */
+#publishBtn::before{display:none}
+#publishBtn{transform:translateY(-6px);border:4px solid var(--bg2);
+ box-shadow:0 14px 34px rgba(52,120,255,.5),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -6px 12px rgba(0,0,0,.18);
+ transition:transform .22s var(--spring),box-shadow .22s}
+#publishBtn:active{transform:translateY(-2px) scale(.9,.84);box-shadow:0 6px 16px rgba(52,120,255,.45)}
+#publishBtn .plus{font-weight:300}
+/* MotionLab nav/tabbar + nav/dock：激活放大，桌面磁吸放大(--mag/--lift)，移动端无 hover 不触发 */
+#dock button{transform:translateY(var(--lift,0)) scale(var(--mag,1))}
+#dock button.active{transform:translateY(calc(-3px + var(--lift,0px))) scale(calc(1.1 * var(--mag,1)))}
+#dock button.active svg{filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+/* MotionLab nav/indicator：频道指示条滑动拉伸 */
+.indicator{transform-origin:center}
+.indicator.stretch{animation:indStretch .38s var(--spring)}
+@keyframes indStretch{40%{transform:scaleX(1.45)}}
+/* MotionLab button/heart + button/like：爱心弹跳与心形粒子 */
+.heart-pop{animation:heartPop .45s var(--spring)}
+@keyframes heartPop{0%{transform:scale(.6)}55%{transform:scale(1.45) rotate(-8deg)}100%{transform:scale(1)}}
+.particle.heart-p{background:none!important;color:#ff4d6d;font-size:15px;width:auto;height:auto;line-height:1;text-shadow:0 2px 8px rgba(255,77,109,.5)}
+body[data-motion="eco"] .particle{display:none}
+/* MotionLab card/swipecard：滑动卡抓取/回弹（飞出在 JS） */
+.swipe-card{will-change:transform;transition:box-shadow .3s}
+.swipe-card:active{cursor:grabbing;box-shadow:0 24px 60px rgba(50,80,160,.28)}
+/* MotionLab UI 滑动选择器：砍价滑杆填充轨道+大拇指 */
+input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:transparent;--fill:80%}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;
+ background:linear-gradient(90deg,var(--blue),var(--violet) var(--fill),var(--glass2) var(--fill))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;
+ background:#fff;border:3px solid var(--blue);box-shadow:0 6px 18px rgba(52,120,255,.45);transition:transform .2s var(--spring)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:var(--glass2)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--blue)}
+.bargain-price{transition:transform .18s var(--spring)}
+/* MotionLab trans/shared：共享元素克隆居中图标 */
+.flip-clone.shared-clone{display:grid;place-items:center}
+.flip-clone .thumb-img{width:64px;height:64px}
+/* MotionLab trans/drawer + trans/spring：弹层弹簧入场，把手可拖 */
+#sheet{animation:drawerUp .48s var(--spring)}
+@keyframes drawerUp{from{transform:translate(-50%,70%);opacity:.4}}
+.sheet-handle{cursor:grab;touch-action:none;padding:6px 0;background-clip:content-box}
+/* MotionLab trans/fade：tab 页淡入 */
+.page.active{animation:pageFade .32s var(--ease)}
+@keyframes pageFade{from{opacity:0;transform:translateY(8px)}}
+/* MotionLab trans/staggerslide：列表卡交错滑入 */
+.card{animation:staggerSlide .5s var(--ease) both}
+@keyframes staggerSlide{from{opacity:0;transform:translateY(22px) scale(.98)}}
+body[data-motion="eco"] .card{animation-duration:.25s}
+/* MotionLab UI 通知横幅滑入：toast 顶部横幅 */
+#toast.banner-in{animation:toastBanner .45s var(--spring)}
+@keyframes toastBanner{from{opacity:0;transform:translate(-50%,-70px) scale(.94)}}
+/* MotionLab UI 角标弹跳Tab：未读角标弹跳 */
+#msgDot{animation:badgeBounce 1.6s var(--spring) infinite}
+@keyframes badgeBounce{0%,100%{transform:translateY(0) scale(1)}18%{transform:translateY(-5px) scale(1.18)}36%{transform:translateY(0) scale(.94)}50%{transform:translateY(-2px) scale(1.06)}}
+body[data-motion="eco"] #msgDot,body[data-motion="reduce"] #msgDot{animation:none}
+/* 四档：极致(max)全开 / 均衡(std)默认 / 省电(eco)关粒子磁吸光斑 / 简洁(reduce)无动画(既有规则) */
+body[data-motion="eco"] .card:hover{transform:none}
+@media(hover:none){#dock button{--mag:1;--lift:0px}.card:hover .glare{opacity:0}}

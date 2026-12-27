@@ -95,13 +95,14 @@ function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
  {id:1,title:'求购高等数学同济第七版',budget:'30 以内',who:'一颗橙子',school:'嘉兴南湖学院'},
  {id:2,title:'求一辆二手自行车代步',budget:'300 以内',who:'Emma',school:'嘉兴南湖学院'},
  {id:3,title:'求 Switch 健身环',budget:'200 以内',who:'大卫',school:'嘉兴学院'}],
- settings:{theme:'light',motion:'std'},seenSplash:false,channel:'推荐',cat:'全部'};}
+ settings:{theme:'light',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},seenSplash:false,channel:'推荐',cat:'全部'};}
 /* storage 接口封装：迁移小程序时替换为 wx.getStorageSync/setStorageSync，业务代码不直连 localStorage */
 const storage={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
  remove(k){try{localStorage.removeItem(k);}catch(e){}}};
 db=storage.get(KEY)||seedDb();
 /* 旧 localStorage dark 一次性迁移为 light（之后用户手动选深色不再迁移） */
+if(!db.motionInit){db.motionInit=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!db.motionTouched)db.settings.motion='reduce';}
 if(!db.themeMigrated){if(db.settings&&db.settings.theme==='dark')db.settings.theme='light';db.themeMigrated=true;storage.set(KEY,db);}
 const save=()=>storage.set(KEY,db);
 const products=SEED.map((s,i)=>({id:i+1,title:s[0],price:s[1],orig:s[2],cond:s[3],cat:s[4],place:s[5],icon:s[6],seller:SELLERS[s[7]],school:i%7===6?'嘉兴学院':'嘉兴南湖学院',campus:i%5===4?'东校区':'主校区',status:i%13===12?'reserved':'on_sale',fav:3+((i*7)%40),views:40+((i*37)%600),h:150+((i*53)%110),drop:i%4===0,days:i%9}));
@@ -112,7 +113,7 @@ const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||ICONS.oth
 const thumbImg=n=>'<img class="thumb-img" alt="" src="data:image/svg+xml,'+
  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS.other)+'</svg>')+'">';
 const grad=p=>{const g=GRADS[p.id%GRADS.length];return 'linear-gradient(140deg,'+g[0]+','+g[1]+')';};
-function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400);}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;t.classList.remove('banner-in');void t.offsetWidth;t.classList.add('banner-in');/* MotionLab UI 通知横幅滑入 */clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2400);}
 function needLogin(){if(db.user)return false;toast('先一键登录 alice 再操作');login();return true;}
 function login(){db.user={name:'小林同学',account:'alice'};save();renderMe();toast('已登录 alice（演示账号）');}
 
@@ -152,7 +153,7 @@ $('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch'
 
 const chBox=$('#channels');
 chBox.insertAdjacentHTML('beforeend',CHANNELS.map(c=>'<button data-c="'+c+'">'+c+'</button>').join(''));
-function moveIndicator(){const b=chBox.querySelector('button.active'),ind=chBox.querySelector('.indicator');
+function moveIndicator(){const b=chBox.querySelector('button.active'),ind=chBox.querySelector('.indicator');/* MotionLab nav/indicator 动态指示条 */ind.classList.add('stretch');setTimeout(()=>ind.classList.remove('stretch'),380);
  if(b){ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px';}}
 function setChannel(c){db.channel=c;save();
  $$('#channels button').forEach(b=>b.classList.toggle('active',b.dataset.c===c));moveIndicator();
@@ -200,7 +201,7 @@ function render(keep){
   +'<button class="fav-mini'+(on?' on':'')+'" data-fav="'+p.id+'" aria-label="收藏">'+(on?'♥':'♡')+'</button></div>'
   +'<div class="body"><h3>'+esc(p.title)+'</h3>'
   +'<div class="price">'+(p.price?'¥'+p.price:'免费')+(p.orig?'<small>¥'+p.orig+'</small>':'')+'</div>'
-  +'<div class="meta"><span>'+p.seller+' ✓</span><span>'+(p.days===0?'今天':p.days+'天前')+' · ♥'+(p.fav+(on?1:0))+'</span></div>'
+  +'<div class="meta"><span>'+p.seller+' ✓</span><span>'+(p.days===0?'今天':p.days+'天前')+' · ♥<span data-fav-count="'+p.id+'">'+(p.fav+(on?1:0))+'</span>'+'</span></div>'
   +(p.status==='reserved'?'<div class="meta"><span style="color:var(--price)">已预订</span></div>':'')
   +'</div></article>';}
  $$('#grid .card').forEach(card=>{
@@ -216,9 +217,9 @@ function render(keep){
   card.addEventListener('pointerup',()=>clearTimeout(lp));});
 }
 function particles(x,y){if(db.settings.motion==='reduce'||db.settings.motion==='eco')return;
- for(let i=0;i<10;i++){const s=document.createElement('i');s.className='particle';
+ const N=db.settings.motion==='max'?14:9;for(let i=0;i<N;i++){const s=document.createElement('i');s.className='particle heart-p';s.textContent='♥';
   s.style.cssText='left:'+x+'px;top:'+y+'px;background:'+['#ff4d6d','#00e5ff','#8b5cf6','#ffd166'][i%4];
-  document.body.appendChild(s);const a=i/10*Math.PI*2,d=44+Math.random()*36;
+  document.body.appendChild(s);const a=i/N*Math.PI*2,d=44+Math.random()*36;
   s.animate([{transform:'translate(0,0) scale(1)',opacity:1},
    {transform:'translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) scale(0)',opacity:0}],
    {duration:620,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>s.remove();}}
@@ -227,7 +228,13 @@ function toggleFav(id,el){if(needLogin())return;
  if(i>=0){db.favs.splice(i,1);toast('已取消收藏');}
  else{db.favs.push(id);toast('收藏成功，降价会提醒你');
   if(el){const r=el.getBoundingClientRect();particles(r.left+r.width/2,r.top+r.height/2);}}
- save();render(true);syncDetailFav();renderMe();}
+ save();
+ /* MotionLab button/heart + button/like：只更新收藏按钮与计数，不整体重绘列表 */
+ const p=products.find(x=>x.id===id),on=db.favs.includes(id);
+ $$('[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle('on',on);b.textContent=on?'♥':'♡';
+  b.classList.remove('heart-pop');void b.offsetWidth;b.classList.add('heart-pop');});
+ if(p)$$('[data-fav-count="'+id+'"]').forEach(el=>el.textContent=p.fav+(on?1:0));
+ syncDetailFav();renderMe();}
 
 /* ===== 页面：详情 ===== */
 function openDetail(id,cardEl){
@@ -253,7 +260,7 @@ function openDetail(id,cardEl){
   const thumb=cardEl.querySelector('.thumb'),r=thumb.getBoundingClientRect();
   const clone=document.createElement('div');clone.className='flip-clone';
   clone.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;background:'+grad(cur);
-  document.body.appendChild(clone);
+  clone.innerHTML=thumbImg(cur.icon);clone.classList.add('shared-clone');document.body.appendChild(clone);/* MotionLab trans/shared 共享元素转场 */
   clone.animate([{transform:'none',borderRadius:'20px'},
    {transform:'translate('+(innerWidth/2-r.left-r.width/2)+'px,'+(-r.top)+'px) scale('+(innerWidth/r.width)+','+(innerHeight*.46/r.height)+')',borderRadius:'0'}],
    {duration:420,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>{clone.remove();show();};
@@ -290,8 +297,8 @@ function openBargain(p){if(needLogin())return;
   +'<div class="quick"><button data-k=".95">九五折</button><button data-k=".9">九折</button><button data-k=".8">八折</button></div>'
   +'<div class="chat-input"><input id="bnum" type="number" value="'+val+'"><button class="primary" id="bsend">发送报价</button></div>');
  const sync=v=>{val=Math.max(1,Math.min(p.price,Math.round(v)||1));
-  $('#bp').textContent='¥'+val;$('#br').value=val;$('#bnum').value=val;};
- $('#br').oninput=e=>sync(e.target.value);
+  $('#bp').textContent='¥'+val;$('#br').value=val;$('#bnum').value=val;const r=$('#br');r.style.setProperty('--fill',((val-r.min)/(r.max-r.min)*100)+'%');};/* MotionLab UI 滑动选择器 */
+ sync(val);$('#br').oninput=e=>sync(e.target.value);
  $('#bnum').oninput=e=>sync(e.target.value);
  $$('#sheet .quick button').forEach(b=>b.onclick=()=>sync(p.price*+b.dataset.k));
  $('#bsend').onclick=()=>{closeSheet();openChat(p,val);};}
@@ -341,8 +348,12 @@ function openSwipe(){
    el.style.transform='translate('+dx+'px,'+dy*.4+'px) rotate('+dx/18+'deg)';
    el.querySelector('.like').style.opacity=Math.max(0,dx/90);
    el.querySelector('.skip').style.opacity=Math.max(0,-dx/90);});
+  el.addEventListener('pointercancel',()=>{drag=false;el.style.transition='transform .45s cubic-bezier(.22,1.36,.36,1)';el.style.transform='';});
   el.addEventListener('pointerup',e=>{drag=false;const dx=e.clientX-sx;
-   if(Math.abs(dx)>90){act(dx>0?'like':'skip');}
+   if(Math.abs(dx)>90){const kind=dx>0?'like':'skip'; /* MotionLab card/swipecard 飞出 */
+    el.style.transition='transform .32s cubic-bezier(.22,1,.36,1),opacity .32s';
+    el.style.transform='translate('+(dx>0?innerWidth:-innerWidth)+'px,'+(e.clientY-sy)*.3+'px) rotate('+(dx>0?18:-18)+'deg)';el.style.opacity='0';
+    setTimeout(()=>act(kind),db.settings.motion==='reduce'?0:300);}
    else if(Math.abs(dx)<8&&Math.abs(e.clientY-sy)<8){closeSheet();openDetail(+el.dataset.id);}
    else{el.style.transition='transform .4s cubic-bezier(.22,1.36,.36,1)';el.style.transform='';}});}
  function act(kind){const p=pool[idx];if(!p)return;history.push(idx);
@@ -406,7 +417,7 @@ function applySettings(){const t=db.settings.theme;
 $('#themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.theme=b.dataset.v;save();applySettings();renderMe();};
 $('#motionSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- db.settings.motion=b.dataset.v;save();applySettings();renderMe();toast('动效等级已切换');};
+ db.settings.motion=b.dataset.v;db.motionTouched=true;save();applySettings();renderMe();toast('动效等级已切换');};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
 $('#loginBtn').onclick=()=>{if(db.user){setPage('me');}else login();};
@@ -469,3 +480,23 @@ $('#emptyReset').onclick=()=>{searchQ='';$('#search').value='';db.cat='全部';s
 /* init */
 applySettings();renderCats();showSkeleton();setTimeout(render,db.settings.motion==='reduce'?0:520);renderWants();renderChats();renderMe();
 requestAnimationFrame(()=>{movePill();moveIndicator();});
+
+/* ===== 迭代第3组 MotionLab ===== */
+/* MotionLab nav/dock + button/magnetic：仅桌面精细指针，移动端关闭 */
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+ const dock=$('#dock');
+ dock.addEventListener('pointermove',e=>{if(db.settings.motion==='reduce'||db.settings.motion==='eco')return;
+  $$('#dock button').forEach(b=>{const r=b.getBoundingClientRect(),d=Math.abs(e.clientX-(r.left+r.width/2));
+   const k=Math.max(0,1-d/110);b.style.setProperty('--mag',(1+k*.22).toFixed(3));b.style.setProperty('--lift',(-k*6).toFixed(1)+'px');});});
+ dock.addEventListener('pointerleave',()=>$$('#dock button').forEach(b=>{b.style.removeProperty('--mag');b.style.removeProperty('--lift');}));
+ /* MotionLab card/tilt 桌面倾斜已在卡片 pointermove(mouse) 实现，移动端不启用 */
+}
+/* MotionLab trans/drawer + trans/spring：弹层把手下滑关闭，松手弹簧回弹 */
+(function(){const sheet=$('#sheet');let y0=null,dy=0;
+ sheet.addEventListener('pointerdown',e=>{if(e.target.closest('.sheet-handle')){y0=e.clientY;dy=0;sheet.style.transition='none';}});
+ addEventListener('pointermove',e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);
+  sheet.style.transform='translateX(-50%) translateY('+dy+'px)';});
+ addEventListener('pointerup',()=>{if(y0===null)return;y0=null;
+  sheet.style.transition='transform .45s cubic-bezier(.22,1.36,.36,1)';
+  if(dy>90){closeSheet();setTimeout(()=>{sheet.style.transform='';sheet.style.transition='';},60);}
+  else sheet.style.transform='translateX(-50%)';});})();
