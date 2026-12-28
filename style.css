@@ -966,3 +966,19 @@ button:active,.card:active{transition-duration:.105s;transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
  html{scroll-behavior:auto}}
+
+/* ===== V2.4 同步用户17:19上传包：头部搜索/订阅/铃铛、筛选抽屉chips、指示条44rpx ===== */
+.bell-btn{position:relative}
+.bell-dot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+background:#e2531f;color:#fff;font-size:10px;line-height:16px;text-align:center;font-style:normal}
+.search-go{flex:none;min-height:40px;padding:0 16px;border-radius:999px;background:#1677FF;color:#fff;font-weight:700}
+.subscribe-kw{flex:none;min-height:32px;padding:0 10px;border-radius:999px;background:#E6F4FF;color:#0958D9;font-size:12.5px;font-weight:700}
+.filter-match{color:var(--sub);font-size:12.5px;font-weight:400}
+.filter-label{display:block;margin:4px 0 6px;color:var(--sub);font-size:13px}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip-row button{min-height:36px;padding:0 13px;border-radius:999px;background:#FFFFFF;border:1px solid var(--line);color:var(--sub);font-size:13px}
+html:not([data-theme="light"]) .chip-row button{background:var(--glass2)}
+.chip-row button.on{background:#1677FF;border-color:#1677FF;color:#FFFFFF;font-weight:700}
+.filter-actions{display:flex;gap:8px;margin-top:14px}
+.filter-actions button{flex:1;min-height:44px}
+.sub-indicator{height:3px}

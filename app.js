@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.3（同步小程序 2026-12-28 17:07 最新版，演示数据） — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V2.4（同步用户 2026-12-28 17:19 上传包：小程序17:07代码+动效精修第二轮，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、
@@ -100,7 +100,7 @@ const ALIAS={'高数':'高等数学','线代':'线性代数','单车':'自行车
  '电脑':'显示器 键盘','手机':'iPad Apple','课本':'教材','书':'教材书籍','宿舍':'生活用品 台灯 收纳',
  '出行':'自行车 电动车 头盔','健身':'哑铃 瑜伽垫 篮球','游戏机':'Switch PS5 Xbox','包':'双肩包',
  '鞋':'运动鞋 帆布鞋','衣服':'卫衣 外套 羽绒服','免费':'免费赠送','清仓':'毕业清仓打包'};
-const FILTERS={min:'',max:'',campus:'',cond:'',course:'',major:'',grade:'',version:'',isbn:'',notes:''};
+const FILTERS={min:'',max:'',campus:'',cond:'',area:'',course:'',major:'',grade:'',version:'',isbn:'',notes:''};
 const KEY='campusgo_demo_v2';
 let db;
 function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
@@ -194,7 +194,7 @@ function openLogin(){let code='',left=0,timer=null;
 /* ===== 页面：首页 ===== */
 /* V2.3 首页：分类横滑条 cat-strip + 按分类配对的子频道 subChips + 筛选（同步小程序 17:07 版） */
 let sortVal='new';
-const SORTS=[['new','最新发布'],['low','价格从低到高'],['high','价格从高到低'],['drop','降价幅度']];
+const SORTS=[['new','最新发布'],['low','价格从低到高'],['high','价格从高到低'],['hot','热度优先']];/* V2.4 对齐小程序 sortOptions */
 const SUBCHIPS={'全部':['推荐','最新','同校区','今日降价'],
  '数码产品':['综合','键盘','鼠标','iPad','显示器','充电宝','同校区','今日降价'],
  '教材书籍':['综合','高数','英语','数据结构','考研','四级','同校区','今日降价'],
@@ -234,7 +234,17 @@ function onSubChip(chip){buzz(10);
 let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.target.value.trim();
  $('#clearSearch').hidden=!v;
  deb=setTimeout(()=>{searchQ=v;if(v)clearKeywordChip();render();},220);});
-$('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch').hidden=true;render();$('#search').focus();};
+$('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch').hidden=true;const sk=$('#subscribeKw');if(sk)sk.hidden=true;render();$('#search').focus();};
+/* V2.4 首页头部对齐小程序：蓝色搜索按钮、关键词订阅、通知铃铛 */
+(function(){const inp=$('#search'),go=$('#searchBtn'),sub=$('#subscribeKw'),bell=$('#bellBtn');
+ if(go)go.onclick=()=>{searchQ=inp.value.trim();if(searchQ)clearKeywordChip();render();};
+ if(sub){const sync=()=>{sub.hidden=!inp.value.trim();};
+  inp.addEventListener('input',sync);sync();
+  sub.onclick=()=>{const kw=inp.value.trim();if(!kw)return;ensureDb();
+   db.subscriptions=db.subscriptions||[];
+   if(!db.subscriptions.includes(kw))db.subscriptions.push(kw);
+   save();buzz(10);toast('已订阅关键词「'+kw+'」，上架会站内提醒（演示）');};}
+ if(bell)bell.onclick=()=>{buzz(10);setPage('msg');};})();
 /* MotionLab trans/fade 搜索建议下拉：最多5条匹配商品，标题高亮+价格，点击直达，外部/失焦关闭 */
 (function(){const inp=$('#search'),box=$('#searchSuggest');if(!box)return;
  let active=-1; /* 键盘导航高亮项（无障碍增量，触摸行为不变） */
@@ -272,7 +282,7 @@ $('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch'
 function moveIndicator(){const box=$('#subChips');if(!box)return;
  const b=box.querySelector('button.active'),ind=box.querySelector('.sub-indicator');if(!ind)return;
  if(!b){ind.style.opacity='0';return;}ind.style.opacity='1';
- ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px';
+ ind.style.width='22px';ind.style.left=(b.offsetLeft+(b.offsetWidth-22)/2)+'px';/* V2.4 小程序指示条固定44rpx居中 */
  if(b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'center',behavior:db.settings.motion==='reduce'?'auto':'smooth'});}
 function setChannel(c){db.channel=c;save();
  subChip=CHANNELS.includes(c)?deriveSub():null;renderSubChips();
@@ -294,7 +304,7 @@ function filtered(){
  const s=sortVal;
  if(s==='low')list.sort((a,b)=>a.price-b.price);
  else if(s==='high')list.sort((a,b)=>b.price-a.price);
- else if(s==='drop')list.sort((a,b)=>(b.orig-b.price)-(a.orig-a.price));
+ else if(s==='hot')list.sort((a,b)=>(b.fav+(db.favs.includes(b.id)?1:0))-(a.fav+(db.favs.includes(a.id)?1:0)));/* 热度优先 */
  else if(eff==='最新'||eff==='综合'||s==='new')list.sort((a,b)=>a.days-b.days); /* 最新/综合按发布时间 */
  return list;}
 let shown=20;const PAGE=20;
@@ -308,7 +318,11 @@ function renderInner(keep){
  const list=filtered();$('#errorState').hidden=true;if(!keep)shown=PAGE;
  const page=list.slice(0,shown);
  $('#countLabel').textContent=list.length+' 件';
- $('#empty').hidden=list.length>0;
+ $('#empty').hidden=list.length>0;/* V2.4 空状态文案对齐小程序 */
+ const _et=$('#emptyTitle'),_es=$('#emptySub');
+ if(_et&&_es){const drop=(subChip||db.channel)==='今日降价';
+  _et.textContent=drop?'今日暂无降价商品':'没有找到商品';
+  _es.textContent=drop?'卖家今天调价后会出现在这里，可先收藏设目标价':'换个关键词、校区或频道试试，也可以订阅关键词等上架';}
  $('#grid').innerHTML=page.map((p,i)=>cardHtml(p,i)).join('');/* V2.3 三列紧凑网格 goods-grid（桌面 CSS 放大列数） */
  $('#loadMore').textContent=list.length===0?'':(shown>=list.length?'— 已经到底啦，共 '+list.length+' 件 —':'上滑加载更多（'+page.length+'/'+list.length+'）');
  function cardHtml(p,i){
@@ -607,7 +621,7 @@ function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.s
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
-$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.3 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
+$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.4 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
 $('#retryBtn').onclick=()=>{$('#errorState').hidden=true;showSkeleton();setTimeout(render,420);};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
@@ -814,8 +828,9 @@ function unreadCount(){ensureDbLite();
  const n=db.notifications.filter(x=>!x.read).length;
  const c=Object.values(db.chatUnread||{}).reduce((a,b)=>a+(+b||0),0);
  return n+c;}
-function syncMsgBadge(){const d=$('#msgDot');if(!d)return;const n=unreadCount();
- d.hidden=n===0;d.textContent=n>99?'99+':(n||'');} /* 真实未读，无消息无假红点 */
+function syncMsgBadge(){const n=unreadCount();const d=$('#msgDot');
+ if(d){d.hidden=n===0;d.textContent=n>99?'99+':(n||'');}
+ const bb=$('#bellBadge');if(bb){bb.hidden=n===0;bb.textContent=n>99?'99+':(n||'');}} /* 真实未读，无消息无假红点 */
 
 /* ---------- 搜索：别名/模糊/组合筛选 ---------- */
 /* ALIAS 已提前定义于文件顶部（初始化期求购匹配要用） */
@@ -843,6 +858,7 @@ function applyFilters(list){let out=list;
  if(FILTERS.max!=='')out=out.filter(p=>p.price<=+FILTERS.max);
  if(FILTERS.campus)out=out.filter(p=>p.campus===FILTERS.campus);
  if(FILTERS.cond)out=out.filter(p=>p.cond===FILTERS.cond);
+ if(FILTERS.area)out=out.filter(p=>String(p.place||'').includes(FILTERS.area));/* V2.4 交易地点区域 */
  const tb=['course','major','grade','version','isbn','notes'].filter(k=>FILTERS[k]);
  if(tb.length)out=out.filter(p=>{if(p.cat!=='教材书籍')return false;const m=textbookMeta(p);
   return tb.every(k=>String(m[k]).includes(FILTERS[k]));});
@@ -856,7 +872,7 @@ function renderActiveFilters(){const box=$('#activeFilters');if(!box)return;
  if(!CHANNELS.includes(db.channel))items.unshift(['__channel',db.channel]);
  box.hidden=!items.length;
  box.innerHTML=items.map(([k,v])=>'<button data-clear-filter="'+k+'">'
-  +({min:'≥¥',max:'≤¥',campus:'',cond:'',course:'课程:',major:'专业:',grade:'',version:'',isbn:'ISBN:',notes:'',__cat:'分类:',__sort:'排序:',__channel:'频道:'}[k])+esc(v)+' ×</button>').join('')
+  +({min:'≥¥',max:'≤¥',campus:'',cond:'',area:'区域:',course:'课程:',major:'专业:',grade:'',version:'',isbn:'ISBN:',notes:'',__cat:'分类:',__sort:'排序:',__channel:'频道:'}[k])+esc(v)+' ×</button>').join('')
   +(items.length?'<button data-clear-filter="__all">清空筛选</button>':'');
  box.querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{
   const k=b.dataset.clearFilter;
@@ -867,7 +883,7 @@ function renderActiveFilters(){const box=$('#activeFilters');if(!box)return;
   else FILTERS[k]='';renderActiveFilters();render();});}
 function openFilterSheet(){
  const conds=['','全新','九五新','九成新','八五新','八成新','七五新','七成新'];
- openSheet('<h3>筛选与排序</h3><div class="form-grid">'
+ openSheet('<h3>筛选与排序 <small class="filter-match">约 '+filtered().length+' 件匹配</small></h3><div class="form-grid">'
  +'<div class="form-2"><label>分类<select id="fCat">'+CATS.map(c=>'<option '+(db.cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
  +'<label>排序<select id="fSort">'+SORTS.map(s=>'<option value="'+s[0]+'" '+(sortVal===s[0]?'selected':'')+'>'+s[1]+'</option>').join('')+'</select></label></div>'
  +'<div class="form-2"><label>最低价（元）<input id="fMin" type="number" inputmode="numeric" value="'+FILTERS.min+'" placeholder="不限"></label>'
@@ -875,7 +891,9 @@ function openFilterSheet(){
  +'<div class="form-2"><label>校区<select id="fCampus"><option value="">全部校区</option>'
  +['主校区','东校区'].map(c=>'<option '+(FILTERS.campus===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
  +'<label>成色<select id="fCond">'+conds.map(c=>'<option value="'+c+'" '+(FILTERS.cond===c?'selected':'')+'>'+(c||'全部成色')+'</option>').join('')+'</select></label></div>'
- +'<h4 style="margin-top:6px">教材专区筛选</h4>'
+ +'<div><span class="filter-label">价格上限</span><div class="chip-row" id="fPriceChips">'+[0,10,30,50,100].map(v=>'<button type="button" data-price-chip="'+v+'" class="'+((FILTERS.max===(v?String(v):''))?'on':'')+'">'+(v===0?'不限':v+'元以内')+'</button>').join('')+'</div></div>'
+ +'<div><span class="filter-label">交易地点区域</span><div class="chip-row" id="fAreaChips">'+['全部区域','图书馆','食堂','教学楼','体育馆','宿舍','其他'].map(v=>'<button type="button" data-area-chip="'+v+'" class="'+(((FILTERS.area||'全部区域')===v)?'on':'')+'">'+v+'</button>').join('')+'</div></div>'
+ +'<h4 style="margin-top:6px">教材专区筛选（课程 / 专业 / 年级 / 版本 / ISBN / 笔记）</h4>'
  +'<div class="form-2"><label>课程<input id="fCourse" value="'+esc(FILTERS.course)+'" placeholder="如 高等数学"></label>'
  +'<label>专业<input id="fMajor" value="'+esc(FILTERS.major)+'" placeholder="如 计算机"></label></div>'
  +'<div class="form-2"><label>年级<select id="fGrade"><option value="">全部年级</option>'
@@ -884,8 +902,14 @@ function openFilterSheet(){
  +'<div class="form-2"><label>ISBN<input id="fIsbn" value="'+esc(FILTERS.isbn)+'" placeholder="978-7-04-…"></label>'
  +'<label>笔记情况<select id="fNotes"><option value="">不限</option>'
  +['有笔记','少量划线','无笔记'].map(c=>'<option '+(FILTERS.notes===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label></div>'
- +'</div><button class="primary wide" id="fApply">应用筛选</button>'
- +'<button class="ghost wide" id="fClear">清空全部筛选</button>');
+ +'</div><div class="filter-actions"><button class="ghost" id="fClear">重置</button>'
+ +'<button class="ghost" id="fCancel">取消</button>'
+ +'<button class="primary" id="fApply">查看 '+filtered().length+' 件</button></div>');
+ $$('#fPriceChips [data-price-chip]').forEach(c=>c.onclick=()=>{const v=c.dataset.priceChip;
+  $('#fMax').value=v==='0'?'':v;$$('#fPriceChips button').forEach(x=>x.classList.toggle('on',x===c));});
+ $$('#fAreaChips [data-area-chip]').forEach(c=>c.onclick=()=>{FILTERS.area=c.dataset.areaChip==='全部区域'?'':c.dataset.areaChip;
+  $$('#fAreaChips button').forEach(x=>x.classList.toggle('on',x===c));});
+ $('#fCancel').onclick=()=>closeSheet();
  $('#fApply').onclick=()=>{db.cat=$('#fCat').value;sortVal=$('#fSort').value;save();FILTERS.min=$('#fMin').value;FILTERS.max=$('#fMax').value;
   FILTERS.campus=$('#fCampus').value;FILTERS.cond=$('#fCond').value;
   FILTERS.course=$('#fCourse').value.trim();FILTERS.major=$('#fMajor').value.trim();
@@ -1306,7 +1330,7 @@ function renderWants(){ensureDb();
   +'<p><span class="state-tag'+(w.status!=='open'?' warn':'')+'">'+st+'</span>'
   +(hits.length?' <span class="state-tag">已匹配 '+hits.length+' 件</span>':'')+'</p></div>'
   +'<div class="sp"><span class="price" style="font-size:16px">'+esc(w.budget)+'</span><br>'
-  +(w.status==='open'?'<button class="ghost" data-reply="'+w.id+'" style="min-height:44px">带商品回复</button>':'')
+  +(w.status==='open'?'<button class="ghost" data-reply="'+w.id+'" style="min-height:44px">我有，带商品回复</button>':'')
   +(db.user&&w.who===db.user.name&&w.status==='open'
     ?'<br><button class="ghost" data-want-found="'+w.id+'" style="min-height:44px">已找到</button>'
      +'<button class="ghost" data-want-close="'+w.id+'" style="min-height:44px">关闭</button>':'')
@@ -1314,7 +1338,7 @@ function renderWants(){ensureDb();
   +(hits.length?'<div class="similar-row" style="margin:-4px 0 12px">'+hits.slice(0,6).map(p=>
     '<button class="similar-card" data-want-hit="'+p.id+'"><span class="thumb" style="background:'+grad(p)+'">'+thumbImg(p.icon)+'</span>'
     +'<span class="body" style="display:block"><h4>'+esc(p.title)+'</h4><span class="price" style="font-size:15px">¥'+p.price+'</span></span></button>').join('')+'</div>':'');
- }).join('')||'<div class="empty glass">还没有求购，点下面发布一条。</div>';
+ }).join('')||'<div class="empty glass">暂无求购，来发第一条吧</div>';
  $$('#wantList [data-want-hit]').forEach(b=>b.onclick=()=>openDetail(+b.dataset.wantHit));
  $$('#wantList [data-reply]').forEach(b=>b.onclick=()=>{if(needLogin())return;
   const w=db.wants.find(x=>x.id===+b.dataset.reply);
