@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.1（商业级移动端，演示数据） — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V2.2（同步小程序 2026-12-28 下午开发，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、
@@ -34,7 +34,7 @@ const ICONS={
  chair:'<path d="M7 3v9h10V3M7 12v9M17 12v9M7 16h10"/>',
  fan:'<circle cx="12" cy="10" r="7"/><path d="M12 10c2-3 5-3 6 0-2 2-5 2-6 0zM12 17v4M8 21h8"/>',
  other:'<path d="m12 3 2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>'};
-const GRADS=[['#3478ff','#00e5ff'],['#8b5cf6','#3478ff'],['#00b8a9','#00e5ff'],['#ff7849','#8b5cf6'],['#2563eb','#7c3aed'],['#0891b2','#34d399'],['#db2777','#8b5cf6'],['#f59e0b','#ff7849']];
+const GRADS=[['#1677FF','#69B1FF'],['#0958D9','#1677FF'],['#2563EB','#69B1FF'],['#0B5ED7','#38BDF8'],['#1677FF','#0958D9'],['#2F7DE1','#8FC3FF'],['#0958D9','#69B1FF'],['#1D6FE0','#5EA8FF']];/* V2.2 蓝色主色调，去彩虹渐变 */
 /* [标题,现价,原价,成色,分类,面交地点,图标,卖家序号] 前32件与小程序种子一致，后24件演示补充 */
 const SEED=[
 ['iPad 10 64G WiFi版 带保护壳',1699,2799,'九成新','数码产品','图书馆门口','phone',1],
@@ -95,8 +95,7 @@ const SEED=[
 ['折叠自行车 20寸 通勤款',420,999,'八五新','运动器材','南门停车区','bike',2]];
 const SELLERS=['校易集管理员','小林同学','阿哲','一颗橙子','大卫','Emma'];
 const CATS=['全部','数码产品','教材书籍','生活用品','运动器材','游戏设备','服装','其他'];
-const CHANNELS=['推荐','最新','同校区','今日降价','毕业清仓','免费赠送','低价捡漏','随便逛逛'];
-const ENTRIES=[['教材','book','教材书籍'],['数码','phone','数码产品'],['宿舍','lamp','生活用品'],['出行','bike','运动器材'],['全部分类','bag','全部']];
+const CHANNELS=['推荐','最新','同校区','今日降价'];/* V2.2 首页只留一行四频道+筛选；清仓/免费为内部频道，经发布菜单/搜索进入 */
 const ALIAS={'高数':'高等数学','线代':'线性代数','单车':'自行车','耳麦':'耳机','充电头':'充电宝',
  '电脑':'显示器 键盘','手机':'iPad Apple','课本':'教材','书':'教材书籍','宿舍':'生活用品 台灯 收纳',
  '出行':'自行车 电动车 头盔','健身':'哑铃 瑜伽垫 篮球','游戏机':'Switch PS5 Xbox','包':'双肩包',
@@ -120,6 +119,7 @@ if(!db.chats||typeof db.chats!=='object')db.chats={};
 db.orders.forEach(o=>{if(o.product_id==null){o.product_id=o.id;o.id='legacy-'+o.product_id;}
  if(!o.status)o.status=String(o.state||'').includes('已预订')?'confirmed':'pending';});
 db.settings=(db.settings&&typeof db.settings==='object')?db.settings:{};
+if(!CHANNELS.includes(db.channel))db.channel='推荐';/* V2.2 旧频道（清仓/免费/捡漏/随便逛逛）迁移回推荐，功能入口保留在发布菜单与搜索 */
 /* 默认浅色：旧 dark 一次性迁移 light；迁移后尊重用户保存的深色/浅色/跟随系统 */
 if(!db.themeLightDefaultMigrated){
  if(db.settings.theme==='dark'||!['dark','light','auto'].includes(db.settings.theme))db.settings.theme='light';
@@ -192,23 +192,12 @@ function openLogin(){let code='',left=0,timer=null;
    仅网页效果（迁移小程序需降级）：rAF 低帧检测、收藏粒子/飞心、共享元素克隆转场、backdrop-filter 毛玻璃——小程序用 CSS 动画+半透明底替代。 */
 
 /* ===== 页面：首页 ===== */
-$('#entries').innerHTML=ENTRIES.map((e,i)=>'<button class="entry" style="animation-delay:'+(i*40)+'ms" data-k="'+e[2]+'">'+svg(e[1])+'<span>'+e[0]+'</span></button>').join('');
-$('#entries').onclick=e=>{const b=e.target.closest('.entry');if(!b)return;const k=b.dataset.k;
- if(k==='毕业清仓')setChannel('毕业清仓');
- else if(k==='免费'){searchQ='免费';$('#search').value='免费';$('#clearSearch').hidden=false;render();}
- else if(k==='捡漏'){setChannel('今日降价');}
- else{db.cat=k;save();renderCats();render();}
- document.querySelector('main').scrollIntoView({behavior:'smooth'});};
+/* V2.2 首页已去掉分类入口行（同步小程序），分类进筛选弹窗 */
 let sortVal='new';
 const SORTS=[['new','最新发布'],['low','价格从低到高'],['high','价格从高到低'],['drop','降价幅度']];
-function renderCats(){$('#catChips').innerHTML='<span id="catPill" aria-hidden="true"></span>'+CATS.map(c=>'<button role="tab" aria-selected="'+(db.cat===c)+'" data-cat="'+c+'" class="'+(db.cat===c?'active':'')+'">'+c+'</button>').join('');requestAnimationFrame(moveCatPill);}
-function moveCatPill(){const box=$('#catChips'),b=box.querySelector('button.active'),pill=$('#catPill');if(!b||!pill)return;const from=parseFloat(pill.dataset.x||b.offsetLeft),to=b.offsetLeft;pill.dataset.x=to;pill.style.width=b.offsetWidth+'px';pill.style.transform='translateX('+to+'px) scaleX('+(1+Math.min(.35,Math.abs(to-from)/300))+')';clearTimeout(pill._t);pill._t=setTimeout(()=>pill.style.transform='translateX('+to+'px) scaleX(1)',320);b.scrollIntoView({block:'nearest',inline:'center',behavior:db.settings.motion==='reduce'?'auto':'smooth'});}
-$('#catChips').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;
- db.cat=b.dataset.cat;save();$$('#catChips button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-selected',x===b);});moveCatPill();buzz(10);render();};
-$('#sortBtn').onclick=()=>openSheet('<h3>排序方式</h3>'+SORTS.map(s=>
- '<button class="ghost wide" data-sort="'+s[0]+'">'+(sortVal===s[0]?'✓ ':'')+s[1]+'</button>').join(''));
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;
- sortVal=b.dataset.sort;$('#sortBtn').textContent=SORTS.find(s=>s[0]===sortVal)[1]+' ▾';closeSheet();render();});
+function renderCats(){const _cc=$('#catChips');if(!_cc)return;_cc.innerHTML='<span id="catPill" aria-hidden="true"></span>'+CATS.map(c=>'<button role="tab" aria-selected="'+(db.cat===c)+'" data-cat="'+c+'" class="'+(db.cat===c?'active':'')+'">'+c+'</button>').join('');requestAnimationFrame(moveCatPill);}
+function moveCatPill(){const box=$('#catChips');if(!box)return;const b=box.querySelector('button.active'),pill=$('#catPill');if(!b||!pill)return;const from=parseFloat(pill.dataset.x||b.offsetLeft),to=b.offsetLeft;pill.dataset.x=to;pill.style.width=b.offsetWidth+'px';pill.style.transform='translateX('+to+'px) scaleX('+(1+Math.min(.35,Math.abs(to-from)/300))+')';clearTimeout(pill._t);pill._t=setTimeout(()=>pill.style.transform='translateX('+to+'px) scaleX(1)',320);b.scrollIntoView({block:'nearest',inline:'center',behavior:db.settings.motion==='reduce'?'auto':'smooth'});}
+/* V2.2 分类与排序移入筛选弹窗（openFilterSheet） */
 let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.target.value.trim();
  $('#clearSearch').hidden=!v;
  deb=setTimeout(()=>{searchQ=v;render();},220);});
@@ -253,7 +242,7 @@ function moveIndicator(){const b=chBox.querySelector('button.active'),ind=chBox.
  if(b){ind.style.left=b.offsetLeft+'px';ind.style.width=b.offsetWidth+'px';}}
 function setChannel(c){db.channel=c;save();
  $$('#channels button').forEach(b=>{const on=b.dataset.c===c;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});moveIndicator();
- if(c==='随便逛逛'){openSwipe();return;} render();}
+ if(c==='随便逛逛'){openSwipe();return;} if(typeof renderActiveFilters==='function')renderActiveFilters(); render();}
 chBox.onclick=e=>{const b=e.target.closest('button');if(b)setChannel(b.dataset.c);};
 
 function filtered(){
@@ -328,7 +317,7 @@ function renderInner(keep){
 }
 function particles(x,y){if(db.settings.motion==='reduce'||db.settings.motion==='eco')return;
  const N=db.settings.motion==='max'?14:9;for(let i=0;i<N;i++){const s=document.createElement('i');s.className='particle heart-p';s.textContent='♥';
-  s.style.cssText='left:'+x+'px;top:'+y+'px;background:'+['#ff4d6d','#00e5ff','#8b5cf6','#ffd166'][i%4];
+  s.style.cssText='left:'+x+'px;top:'+y+'px;background:'+['#1677FF','#69B1FF','#0958D9','#FF7849'][i%4];
   document.body.appendChild(s);const a=i/N*Math.PI*2,d=44+Math.random()*36;
   s.animate([{transform:'translate(0,0) scale(1)',opacity:1},
    {transform:'translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) scale(0)',opacity:0}],
@@ -589,7 +578,7 @@ function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.s
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
-$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.1 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
+$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.2 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
 $('#retryBtn').onclick=()=>{$('#errorState').hidden=true;showSkeleton();setTimeout(render,420);};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
@@ -780,6 +769,7 @@ function ensureDb(){
  db.reports=Array.isArray(db.reports)?db.reports:[];
  db.reviews=Array.isArray(db.reviews)?db.reviews:[];
  db.history=Array.isArray(db.history)?db.history:[];
+ db.feedbacks=Array.isArray(db.feedbacks)?db.feedbacks:[];
  db.draft=db.draft||null;db.clearance=db.clearance||null;
  db.settings.intensity=db.settings.intensity||'std';
  db.wants.forEach(w=>{w.status=w.status||'open';w.cat=w.cat||'全部';w.campus=w.campus||'主校区';
@@ -834,19 +824,30 @@ function applyFilters(list){let out=list;
  if(tb.length)out=out.filter(p=>{if(p.cat!=='教材书籍')return false;const m=textbookMeta(p);
   return tb.every(k=>String(m[k]).includes(FILTERS[k]));});
  return out;}
-function activeFilterCount(){return Object.values(FILTERS).filter(v=>v!=='').length;}
+function activeFilterCount(){return Object.values(FILTERS).filter(v=>v!=='').length
+ +(db.cat&&db.cat!=='全部'?1:0)+(sortVal!=='new'?1:0);}
 function renderActiveFilters(){const box=$('#activeFilters');if(!box)return;
  const items=Object.entries(FILTERS).filter(([,v])=>v!=='');
+ if(db.cat&&db.cat!=='全部')items.unshift(['__cat',db.cat]);
+ if(sortVal!=='new')items.push(['__sort',SORTS.find(s=>s[0]===sortVal)[1]]);
+ if(!CHANNELS.includes(db.channel))items.unshift(['__channel',db.channel]);
  box.hidden=!items.length;
- box.innerHTML=items.map(([k,v])=>'<button data-clear-filter="'+k+'">'+
-  ({min:'≥¥',max:'≤¥',campus:'',cond:'',course:'课程:',major:'专业:',grade:'',version:'',isbn:'ISBN:',notes:''}[k])+esc(v)+' ×</button>').join('')
+ box.innerHTML=items.map(([k,v])=>'<button data-clear-filter="'+k+'">'
+  +({min:'≥¥',max:'≤¥',campus:'',cond:'',course:'课程:',major:'专业:',grade:'',version:'',isbn:'ISBN:',notes:'',__cat:'分类:',__sort:'排序:',__channel:'频道:'}[k])+esc(v)+' ×</button>').join('')
   +(items.length?'<button data-clear-filter="__all">清空筛选</button>':'');
  box.querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{
-  if(b.dataset.clearFilter==='__all')Object.keys(FILTERS).forEach(k=>FILTERS[k]='');
-  else FILTERS[b.dataset.clearFilter]='';renderActiveFilters();render();});}
+  const k=b.dataset.clearFilter;
+  if(k==='__all'){Object.keys(FILTERS).forEach(x=>FILTERS[x]='');db.cat='全部';sortVal='new';if(!CHANNELS.includes(db.channel))db.channel='推荐';save();
+   $$('#channels button').forEach(x=>{const on=x.dataset.c===db.channel;x.classList.toggle('active',on);x.setAttribute('aria-pressed',on);});moveIndicator();}
+  else if(k==='__cat'){db.cat='全部';save();}
+  else if(k==='__sort'){sortVal='new';}
+  else if(k==='__channel'){setChannel('推荐');return;}
+  else FILTERS[k]='';renderActiveFilters();render();});}
 function openFilterSheet(){
  const conds=['','全新','九五新','九成新','八五新','八成新','七五新','七成新'];
- openSheet('<h3>筛选</h3><div class="form-grid">'
+ openSheet('<h3>筛选与排序</h3><div class="form-grid">'
+ +'<div class="form-2"><label>分类<select id="fCat">'+CATS.map(c=>'<option '+(db.cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
+ +'<label>排序<select id="fSort">'+SORTS.map(s=>'<option value="'+s[0]+'" '+(sortVal===s[0]?'selected':'')+'>'+s[1]+'</option>').join('')+'</select></label></div>'
  +'<div class="form-2"><label>最低价（元）<input id="fMin" type="number" inputmode="numeric" value="'+FILTERS.min+'" placeholder="不限"></label>'
  +'<label>最高价（元）<input id="fMax" type="number" inputmode="numeric" value="'+FILTERS.max+'" placeholder="不限"></label></div>'
  +'<div class="form-2"><label>校区<select id="fCampus"><option value="">全部校区</option>'
@@ -863,7 +864,7 @@ function openFilterSheet(){
  +['有笔记','少量划线','无笔记'].map(c=>'<option '+(FILTERS.notes===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label></div>'
  +'</div><button class="primary wide" id="fApply">应用筛选</button>'
  +'<button class="ghost wide" id="fClear">清空全部筛选</button>');
- $('#fApply').onclick=()=>{FILTERS.min=$('#fMin').value;FILTERS.max=$('#fMax').value;
+ $('#fApply').onclick=()=>{db.cat=$('#fCat').value;sortVal=$('#fSort').value;save();FILTERS.min=$('#fMin').value;FILTERS.max=$('#fMax').value;
   FILTERS.campus=$('#fCampus').value;FILTERS.cond=$('#fCond').value;
   FILTERS.course=$('#fCourse').value.trim();FILTERS.major=$('#fMajor').value.trim();
   FILTERS.grade=$('#fGrade').value;FILTERS.version=$('#fVersion').value.trim();
@@ -871,7 +872,7 @@ function openFilterSheet(){
   if(tbActive()){db.cat='教材书籍';save();renderCats();}
   closeSheet();renderActiveFilters();render();toast('筛选已应用');};
  function tbActive(){return ['course','major','grade','version','isbn','notes'].some(k=>FILTERS[k]);}
- $('#fClear').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');
+ $('#fClear').onclick=()=>{Object.keys(FILTERS).forEach(k=>FILTERS[k]='');db.cat='全部';sortVal='new';save();
   closeSheet();renderActiveFilters();render();};}
 
 /* ---------- 交易状态机 ---------- */
@@ -1106,10 +1107,10 @@ $('#shareBtn').onclick=()=>{if(cur)shareProduct(cur);};
 function openPublishMenu(){if(needLogin())return;
  $('#publishBtn').classList.add('open');
  openSheet('<h3>发布</h3><div class="pub-menu">'
-  +'<button data-pub="idle">'+svg('box')+'<b>发布闲置</b><span>教材数码宿舍好物</span></button>'
-  +'<button data-pub="want">'+svg('book')+'<b>发布求购</b><span>智能匹配在售商品</span></button>'
-  +'<button data-pub="clearance">'+svg('bag')+'<b>毕业清仓</b><span>批量打包 · 离校倒计时</span></button>'
-  +'<button data-pub="free">'+svg('plant')+'<b>免费赠送</b><span>免费发布 · 申请领取</span></button>'
+  +'<button data-pub="idle"><span class="pub-ico">闲</span><span class="pub-texts"><b>发布闲置</b><span>教材数码宿舍好物</span></span></button>'
+  +'<button data-pub="want"><span class="pub-ico">求</span><span class="pub-texts"><b>发布求购</b><span>智能匹配在售商品</span></span></button>'
+  +'<button data-pub="clearance"><span class="pub-ico">清</span><span class="pub-texts"><b>毕业清仓</b><span>批量打包价 + 倒计时</span></span></button>'
+  +'<button data-pub="free"><span class="pub-ico">赠</span><span class="pub-texts"><b>免费赠送</b><span>0 元发布，申请领取</span></span></button>'
   +'</div><p class="demo-hint" style="margin-top:12px">演示发布，数据存本机；不接入真实支付。</p>');
  $$('#sheet [data-pub]').forEach(b=>b.onclick=()=>{const k=b.dataset.pub;
   if(k==='idle')openPublishForm('idle');else if(k==='want')openWantForm();
@@ -1221,7 +1222,7 @@ function openPublishForm(type,prefill){
    btn.innerHTML=old;},db.settings.motion==='reduce'?60:520);};}
 /* ---------- 求购智能匹配 ---------- */
 function matchWant(w){ensureDb();
- return products.filter(p=>p.status==='on_sale'&&matchQuery(p,w.title.replace(/^求购|^求/,''))
+ return products.filter(p=>p.status==='on_sale'&&matchQuery(p,(w.keyword||w.title).replace(/^求购|^求/,''))
   &&(!w.budgetNum||p.price<=w.budgetNum)
   &&(!w.cat||w.cat==='全部'||p.cat===w.cat)
   &&(!w.campus||p.campus===w.campus||p.school==='嘉兴南湖学院'));}
@@ -1232,6 +1233,7 @@ function openWantForm(prefill){if(needLogin())return;ensureDb();
  const pf=prefill||{};
  openSheet('<h3>发布求购（演示）</h3><div class="form-grid">'
   +'<label>想要什么<input id="wantTitle" aria-label="想要的商品" value="'+esc(pf.title||'')+'" placeholder="如：高等数学同济第七版"></label>'
+  +'<label>匹配关键词<input id="wantKeyword" aria-label="匹配关键词" value="'+esc(pf.keyword||'')+'" placeholder="如：高等数学"></label>'
   +'<div class="form-2"><label>预算（元）<input id="wantBudget" type="number" value="'+esc(pf.budget||'')+'" placeholder="如 30"></label>'
   +'<label>分类<select id="wantCat">'+CATS.map(c=>'<option '+(pf.cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label></div>'
   +'<label>校区<select id="wantCampus"><option>主校区</option><option>东校区</option></select></label></div>'
@@ -1239,7 +1241,7 @@ function openWantForm(prefill){if(needLogin())return;ensureDb();
   +'<button class="primary wide" id="wantSubmit">发布求购</button>');
  $('#wantSubmit').onclick=e=>{const t=$('#wantTitle').value.trim();
   if(!t){shake($('#wantTitle'));toast('先写想要的商品');return;}
-  const w={id:Date.now(),title:t,budget:($('#wantBudget').value?$('#wantBudget').value+' 以内':'面议'),
+  const w={id:Date.now(),title:t,keyword:$('#wantKeyword').value.trim()||t,budget:($('#wantBudget').value?$('#wantBudget').value+' 以内':'面议'),
    budgetNum:+$('#wantBudget').value||0,cat:$('#wantCat').value,campus:$('#wantCampus').value,
    who:db.user.name,school:'嘉兴南湖学院',status:'open',
    expiresAt:new Date(Date.now()+7*864e5).toISOString()};
@@ -1248,7 +1250,31 @@ function openWantForm(prefill){if(needLogin())return;ensureDb();
   if(hits.length)notify('want','求购已匹配 '+hits.length+' 件','「'+t+'」有 '+hits.length+' 件在售符合预算',hits[0].id);
   successBtn(e.currentTarget,'已发布',()=>{closeSheet();setPage('want');renderWants();
    toast(hits.length?'求购已发布，已匹配 '+hits.length+' 件':'求购已发布，匹配到会提醒');});};}
-$('#addWant').onclick=()=>openWantForm();
+/* V2.2 求购页内嵌表单（同步小程序 wants 页）：收起/发布求购切换 */
+(function(){const form=$('#wantInlineForm'),btn=$('#addWant'),catSel=$('#wantInlineCat');
+ if(!form||!btn)return;
+ if(catSel)catSel.innerHTML=CATS.map(c=>'<option>'+c+'</option>').join('');
+ btn.onclick=()=>{if(form.hidden&&needLogin())return;
+  form.hidden=!form.hidden;btn.textContent=form.hidden?'＋ 发布求购':'收起';
+  btn.setAttribute('aria-expanded',String(!form.hidden));
+  if(!form.hidden)$('#wantInlineTitle').focus();};
+ form.addEventListener('submit',e=>{e.preventDefault();if(needLogin())return;ensureDb();
+  const t=$('#wantInlineTitle').value.trim();
+  if(!t){shake($('#wantInlineTitle'));toast('先写想要什么');return;}
+  const mn=+$('#wantInlineMin').value||0,mx=+$('#wantInlineMax').value||0;
+  if(mn&&mx&&mn>mx){shake($('#wantInlineMax'));toast('预算最高不能低于最低');return;}
+  const days=Math.max(1,Math.min(30,+$('#wantInlineDays').value||7));
+  const w={id:Date.now(),title:t,keyword:$('#wantInlineKeyword').value.trim()||t,
+   budget:(mn||mx)?('¥'+mn+'–'+(mx||'不限')):'面议',budgetNum:mx,cat:catSel.value,campus:'主校区',
+   condition:$('#wantInlineCond').value.trim(),expire_days:days,
+   who:db.user.name,school:'嘉兴南湖学院',status:'open',
+   expiresAt:new Date(Date.now()+days*864e5).toISOString()};
+  db.wants.unshift(w);save();
+  const hits=matchWant(w);
+  if(hits.length)notify('want','求购已匹配 '+hits.length+' 件','「'+t+'」有 '+hits.length+' 件在售符合预算',hits[0].id);
+  successBtn($('#wantInlineSubmit'),'已发布',()=>{form.reset();$('#wantInlineDays').value='7';
+   form.hidden=true;btn.textContent='＋ 发布求购';btn.setAttribute('aria-expanded','false');
+   renderWants();toast(hits.length?'求购已发布，已匹配 '+hits.length+' 件':'求购已发布，匹配到会站内提醒');});});})();
 function renderWants(){ensureDb();
  const now=Date.now();
  db.wants.forEach(w=>{if(w.status==='open'&&w.expiresAt&&now>Date.parse(w.expiresAt))w.status='expired';});
@@ -1570,7 +1596,8 @@ function renderMe(){ensureDb();const u=db.user;
 function menuAction(m){ensureDb();
  if(m==='意见反馈'){openSheet('<h3>意见反馈</h3><div class="form-grid"><label>想说什么<textarea id="fbText" placeholder="功能建议、遇到的问题…"></textarea></label></div>'
    +'<button class="primary wide" id="fbSend">提交（本地演示）</button>');
-  $('#fbSend').onclick=e=>{if(!$('#fbText').value.trim()){shake($('#fbText'));return;}
+  $('#fbSend').onclick=e=>{const tx=$('#fbText').value.trim();if(!tx){shake($('#fbText'));return;}
+   ensureDb();db.feedbacks.unshift({id:Date.now(),text:tx,at:new Date().toISOString()});save();
    successBtn(e.currentTarget,'已收到',()=>{closeSheet();toast('反馈已记录（本地演示）');});};return;}
  if(m==='设置中心'){document.querySelector('.settings').scrollIntoView({behavior:'smooth'});return;}
  if(needLogin())return;
@@ -1633,39 +1660,31 @@ $('#identitySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  toast('已切换为'+(db.identity==='seller'?'卖家 · 阿哲':'买家 · 小林同学')+'（演示账号）');};
 $('#intensitySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.intensity=b.dataset.v;save();renderMe();toast('动画强度已切换');};
-/* ---------- 搜索面板：历史 + 热门词 ---------- */
-const HOT_WORDS=['高数','线代','单车','耳机','显示器','教材','免费赠送','毕业清仓'];
+/* ---------- 搜索面板：只显示搜索历史（同步小程序，无热门搜索） ---------- */
 function renderSearchPanel(){ensureDb();const panel=$('#searchPanel');if(!panel)return;
  const hist=db.searchHistory.slice(0,8);
- panel.innerHTML=(hist.length?'<h4>搜索历史<button id="clearHist" style="color:var(--sub);min-height:32px">清空</button></h4>'
-   +'<div class="hot-row">'+hist.map((w,i)=>'<button data-hist="'+esc(w)+'" style="animation-delay:'+(i*30)+'ms">'+esc(w)+'</button>').join('')+'</div>':'')
-  +'<h4>热门搜索</h4><div class="hot-row">'
-  +HOT_WORDS.map((w,i)=>'<button data-hot="'+w+'" style="animation-delay:'+(i*30)+'ms">'+w+'</button>').join('')+'</div>';
- panel.querySelectorAll('[data-hot],[data-hist]').forEach(b=>b.onclick=()=>{
-  const w=b.dataset.hot||b.dataset.hist;applySearch(w);});
+ if(!hist.length){panel.hidden=true;panel.innerHTML='';return;}
+ panel.innerHTML='<h4>搜索历史<button id="clearHist" style="color:var(--sub);min-height:32px">清空</button></h4>'
+  +'<div class="hot-row">'+hist.map((w,i)=>'<button data-hist="'+esc(w)+'" style="animation-delay:'+(i*30)+'ms">'+esc(w)+'</button>').join('')+'</div>';
+ panel.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>applySearch(b.dataset.hist));
  const ch=$('#clearHist');if(ch)ch.onclick=()=>{db.searchHistory=[];save();renderSearchPanel();};}
 function applySearch(w){$('#search').value=w;searchQ=w;$('#clearSearch').hidden=false;
  pushSearchHistory(w);$('#searchPanel').hidden=true;render();}
 function pushSearchHistory(w){ensureDb();w=String(w||'').trim();if(!w)return;
  db.searchHistory=[w].concat(db.searchHistory.filter(x=>x!==w)).slice(0,12);save();}
 (function(){const inp=$('#search'),panel=$('#searchPanel');
- inp.addEventListener('focus',()=>{if(!inp.value.trim()){renderSearchPanel();panel.hidden=false;}});
+ inp.addEventListener('focus',()=>{if(!inp.value.trim()){renderSearchPanel();panel.hidden=!db.searchHistory.length;}});
  inp.addEventListener('input',()=>{panel.hidden=!!inp.value.trim();
-  if(!inp.value.trim())renderSearchPanel();});
+  if(!inp.value.trim()){renderSearchPanel();panel.hidden=!db.searchHistory.length;}});
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&inp.value.trim()){
   pushSearchHistory(inp.value.trim());panel.hidden=true;}});
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.hero'))panel.hidden=true;});
- const cancel=$('#searchCancel');const oldCancel=cancel.onclick;
+ const cancel=$('#searchCancel');
  cancel.addEventListener('click',()=>{panel.hidden=true;});})();
 $('#filterBtn').onclick=openFilterSheet;
 $('#emptyWant').onclick=()=>{if(needLogin())return;
  openWantForm({title:searchQ||'',cat:db.cat!=='全部'?db.cat:'全部',
   budget:FILTERS.max||''});};
-/* 首页精简：排序按钮并入频道行，首屏多露商品（功能保留） */
-(function(){const sortRow=document.querySelector('.sort-row');
- const channels=$('#channels');
- if(sortRow&&channels){sortRow.style.marginLeft='auto';sortRow.style.marginTop='0';
-  channels.appendChild(sortRow);}})();
-/* ---------- V2.1 初始化 ---------- */
+/* ---------- V2.2 初始化 ---------- */
 ensureDb();renderActiveFilters();renderMe();renderChats();renderWants();syncMsgBadge();
 document.body.dataset.intensity=db.settings.intensity;

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>校易集 CampusGo V2.1 · 商业级移动端</title>
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef4ff">
+<title>校易集 CampusGo V2.2 · 商业级移动端</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F8FF">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#07142e">
 <script>/* 首帧主题：新用户默认浅色；旧 dark 一次性迁移 light；迁移后尊重已保存的深色/浅色/跟随系统，避免闪烁 */
 (function(){var t='light';try{var raw=localStorage.getItem('campusgo_demo_v2');var db=raw?JSON.parse(raw):null;
@@ -15,18 +15,18 @@ db.settings.theme=t;db.themeLightDefaultMigrated=true;localStorage.setItem('camp
 else if(['dark','light','auto'].indexOf(t)<0)t='light';}}catch(e){t='light';}
 var dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
 document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
-<meta name="description" content="校易集 CampusGo 校园二手交易演示：默认浅色液态玻璃，可切换深蓝夜空，议价聊天、随便逛逛。虚构演示数据。">
+<meta name="description" content="校易集 CampusGo 校园二手交易演示：蓝色主色调，首页一行频道，求购广场、发布菜单、议价聊天。虚构演示数据，不接入支付。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <meta property="og:type" content="website">
 <meta property="og:title" content="校易集 CampusGo · 校园二手交易演示">
-<meta property="og:description" content="默认浅色液态玻璃，议价聊天、随便逛逛、预约面交。虚构演示数据，不接入支付。">
+<meta property="og:description" content="蓝色主色调，议价聊天、求购匹配、预约面交。虚构演示数据，不接入支付。">
 <meta property="og:image" content="icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="校易集">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2.2">
 </head>
 <body>
 <div id="aurora" aria-hidden="true"><i></i><i></i><i></i><div id="stars"></div></div>
@@ -39,7 +39,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 </div>
 
 <header id="topbar">
-  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.1</small></div><button id="schoolBtn" class="glass-chip school-pill" aria-label="切换学校"><span class="school-full">嘉兴南湖学院</span><span class="school-short">南湖学院</span><span aria-hidden="true"> ▾</span></button></div>
+  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.2</small></div><button id="schoolBtn" class="glass-chip school-pill" aria-label="切换学校"><span class="school-full">嘉兴南湖学院</span><span class="school-short">南湖学院</span><span aria-hidden="true"> ▾</span></button></div>
   <button id="loginBtn" class="avatar-btn" aria-label="登录 / 我的">客</button>
 </header>
 
@@ -53,21 +53,17 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="search" type="search" placeholder="搜教材、数码、宿舍好物" autocomplete="off" aria-label="搜索商品" role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">
           <button id="clearSearch" hidden aria-label="清除搜索">×</button></div>
-        <button id="filterBtn" class="filter-btn" aria-label="筛选" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>筛选</span></button>
         <button id="searchCancel" class="search-cancel" hidden>取消</button>
       </div>
       <div id="searchPanel" class="search-panel" hidden></div>
       <div id="searchSuggest" class="search-suggest" hidden role="listbox" aria-label="搜索建议"></div>
       <div id="activeFilters" class="active-filters" hidden></div>
     </div>
-    <nav class="entries" id="entries"></nav>
-    <div class="channels" id="channels"><div class="indicator"></div></div>
-    <div class="toolbar">
-      <div class="chip-row" id="catChips" role="tablist" aria-label="分类"></div>
-      <div class="sort-row">
-        <button class="chip-btn" id="sortBtn" aria-haspopup="dialog" aria-label="排序方式">最新发布 ▾</button>
-        <span id="countLabel" aria-live="polite"></span>
-      </div>
+    <!-- V2.2 同步小程序：搜索下直接一行频道栏，分类/排序进「筛选」弹窗，无分类入口行 -->
+    <div class="one-row-bar" id="oneRowBar">
+      <div class="channels" id="channels"><div class="indicator"></div></div>
+      <button id="filterBtn" class="filter-btn" aria-label="筛选" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>筛选</span></button>
+      <span id="countLabel" class="visually-hidden" aria-live="polite"></span>
     </div>
     <div id="pullHint" aria-hidden="true">↓ 下拉刷新</div>
     <div id="grid" class="masonry"></div>
@@ -78,9 +74,29 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 
   <!-- 页面：求购（迁移时拆为独立小程序页面） -->
   <section class="page" id="page-want">
-    <h2 class="page-title">求购广场</h2><div id="wantMatchHint"></div>
+    <h2 class="page-title">求购广场</h2>
+    <p class="page-sub">想要什么发出来，卖家带商品回复你 · 匹配自动站内提醒</p>
+    <button class="primary wide want-toggle" id="addWant" aria-expanded="false">＋ 发布求购</button>
+    <form id="wantInlineForm" class="want-form glass" hidden>
+      <div class="form-grid">
+        <label>想要什么<input id="wantInlineTitle" aria-label="想要什么" placeholder="如：求购高等数学同济第七版"></label>
+        <label>匹配关键词<input id="wantInlineKeyword" aria-label="匹配关键词" placeholder="如：高等数学"></label>
+        <label>分类<select id="wantInlineCat" aria-label="求购分类"></select></label>
+        <div class="form-2">
+          <label>预算最低（元）<input id="wantInlineMin" type="number" inputmode="numeric" placeholder="最低"></label>
+          <label>预算最高（元）<input id="wantInlineMax" type="number" inputmode="numeric" placeholder="最高"></label>
+        </div>
+        <div class="form-2">
+          <label>期望成色<input id="wantInlineCond" placeholder="如：八成新以上"></label>
+          <label>有效天数<input id="wantInlineDays" type="number" inputmode="numeric" value="7"></label>
+        </div>
+      </div>
+      <button type="submit" class="primary wide" id="wantInlineSubmit">发布求购</button>
+      <p class="demo-hint">演示发布，数据存本机；匹配到在售商品会站内提醒。</p>
+    </form>
+    <div id="wantMatchHint"></div>
+    <h3 class="section-title">大家在求</h3>
     <div id="wantList"></div>
-    <button class="primary wide" id="addWant">发布求购</button>
   </section>
 
   <!-- 页面：消息（迁移时拆为独立小程序页面） -->
@@ -114,7 +130,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
       <button class="ghost wide" id="replaySplash">重播启动动画</button>
       <button class="ghost wide" id="resetData">重置演示数据</button>
     </div>
-    <p class="version">CampusGo V2.1 · 演示数据存本机浏览器 · 不接入支付</p>
+    <p class="version">CampusGo V2.2 · 演示数据存本机浏览器 · 不接入支付</p>
   </section>
 </main>
 
@@ -122,7 +138,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
   <div id="dockPill"></div>
   <button data-page="home" class="active" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg><span>首页</span></button>
   <button data-page="want"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg><span>求购</span></button>
-  <button id="publishBtn" aria-label="发布"><span class="plus">+</span></button>
+  <button id="publishBtn" aria-label="发布" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="8" cy="8" r="1.6"/></svg><span>发布</span></button>
   <button data-page="msg"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>消息</span><i class="dot" id="msgDot" hidden>2</i></button>
   <button data-page="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>我的</span></button>
 </nav>
@@ -148,6 +164,6 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 <div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="flyHeart" hidden aria-hidden="true">♥</div>
 
-<script src="app.js"></script>
+<script src="app.js?v=2.2"></script>
 </body>
 </html>

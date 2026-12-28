@@ -31,12 +31,12 @@ t('表单输入aria-label',js.includes('aria-label="手机号"')&&js.includes('a
 t('OG分享meta',html.includes('og:title')&&html.includes('apple-mobile-web-app-title'));
 console.log(`\nbase: ${pass} passed, ${fail} failed`);
 
-/* ===== V2.1 扩展断言 ===== */
+/* ===== V2.2 同步小程序断言（原 V2.1 扩展断言更新） ===== */
 const t2=(name,cond)=>{cond?pass++:fail++;console.log((cond?'PASS ':'FAIL ')+name);};
-t2('V2.1版本标识',html.includes('V2.1')&&js.includes('V2.1'));
+t2('V2.2版本标识',html.includes('V2.2')&&js.includes('V2.2')&&html.includes('style.css?v=2.2')&&html.includes('app.js?v=2.2'));
 t2('发布四项菜单',js.includes('发布闲置')&&js.includes('发布求购')&&js.includes('毕业清仓')&&js.includes('免费赠送')&&js.includes('openPublishMenu'));
-t2('加号旋转关闭',css.includes('#publishBtn.open .plus'));
-t2('搜索历史热门词',js.includes('HOT_WORDS')&&js.includes('searchHistory')&&html.includes('searchPanel'));
+t2('发布同风格无凸起加号',html.includes('id="publishBtn"')&&html.includes('<span>发布</span>')&&!html.includes('class="plus"')&&css.includes('#publishBtn{width:auto!important'));
+t2('搜索只留历史无热门',!js.includes('HOT_WORDS')&&!js.includes('<h4>热门搜索')&&js.includes('searchHistory')&&html.includes('searchPanel'));
 t2('别名词典',js.includes("'高数':'高等数学'")&&js.includes("'线代':'线性代数'")&&js.includes("'单车':'自行车'"));
 t2('组合筛选+教材专区',js.includes('openFilterSheet')&&js.includes('textbookMeta')&&js.includes('ISBN'));
 t2('无结果带条件求购',html.includes('emptyWant')&&js.includes('openWantForm'));
@@ -60,5 +60,12 @@ t2('视觉色值深色',css.includes('#07142e')&&css.includes('#f2f8ff')&&css.in
 t2('底栏59胶囊',css.includes('height:59px')&&css.includes('blur(24px) saturate(1.7)'));
 t2('启动580ms',js.includes('},580);'));
 t2('光晕10s呼吸',css.includes('glowBreath 10s'));
-console.log(`\nV2.1 total: ${pass} passed, ${fail} failed`);
+console.log(`\nV2.2 total: ${pass} passed, ${fail} failed`);
+t2('首页一行四频道加筛选',html.includes('one-row-bar')&&js.includes("const CHANNELS=['推荐','最新','同校区','今日降价']")&&!html.includes('id="entries"')&&!html.includes('id="catChips"'));
+t2('分类排序进筛选弹窗',js.includes('id="fCat"')&&js.includes('id="fSort"')&&js.includes('筛选与排序'));
+t2('蓝色主色调',css.includes('#1677FF')&&css.includes('#0958D9')&&css.includes('#E6F4FF')&&css.includes('#F5F8FF'));
+t2('求购页内嵌表单',html.includes('wantInlineForm')&&html.includes('匹配关键词')&&html.includes('想要什么发出来，卖家带商品回复你'));
+t2('发布菜单字图标',js.includes('pub-ico\">闲')&&js.includes('pub-ico\">求')&&js.includes('pub-ico\">清')&&js.includes('pub-ico\">赠')&&js.includes('批量打包价 + 倒计时')&&js.includes('0 元发布，申请领取'));
+t2('底栏贴底常显',css.includes('#dock{left:0;right:0;bottom:0')&&css.includes('#dock.hide{transform:none'));
+t2('localStorage键不变',js.includes("const KEY='campusgo_demo_v2'"));
 process.exit(fail?1:0);

@@ -1,6 +1,6 @@
 {
- "background_color": "#eef6ff",
- "description": "校易集 CampusGo V2.1 校园闲置交易（本地预览，虚构演示数据）",
+ "background_color": "#F5F8FF",
+ "description": "校易集 CampusGo V2.2 校园闲置交易（虚构演示数据，不接入支付）",
  "display": "standalone",
  "icons": [
   {
@@ -25,5 +25,5 @@
  "name": "校易集 CampusGo",
  "short_name": "校易集",
  "start_url": ".",
- "theme_color": "#0284c7"
+ "theme_color": "#1677FF"
 }
