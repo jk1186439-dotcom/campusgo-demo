@@ -245,3 +245,48 @@ https://jk1186439-dotcom.github.io/campusgo-demo/ 。本次同步小程序 13:38
 - 本地 http 服务：/、index.html、style.css?v=2.2、app.js?v=2.2、manifest.json、favicon.svg 均 200。
 - 未做：无无头浏览器环境，未截图核对 320/375/430 视觉与真机手感，待手机复核。
 - 恢复方法：git revert 本次 commit，或 git reset --hard de453cc 后强推（会丢 V2.2）。
+
+## V2.3 同步小程序 17:07 最新版（2026-12-28 晚，用户批准同步推送）
+
+以用户电脑上 2026-12-28 17:07 最新小程序为准（17:07 后无再变动），
+演示站原有功能与 localStorage 键 `campusgo_demo_v2` 全部保留（收藏/分类/频道旧数据兼容，
+旧内部频道迁移回「推荐」），演示数据标注保留，不接入支付。未改小程序、未动其他项目。
+
+### 差异与改动
+- 发布四项弹层取消（最重要）：删除 openPublishMenu 与 pub-menu 样式，点中央「发布」
+  与其他 tab 一致直接打开发布闲置表单 openPublishForm('idle')，未登录仍由 needLogin 拦截，
+  切换带轻触觉。毕业清仓/免费赠送/发布求购入口不丢：发布表单顶部加模式行
+  （闲置/免费赠送/毕业清仓/求购，切换保留已填标题等），另有求购页内嵌表单、
+  「我的→毕业清仓」、清仓/免费内部频道与搜索进入保留。
+- 首页结构：顶部吸顶区 home-top（搜索+分类条+频道行，滚动加阴影，品牌行 topbar 吸顶在上）；
+  分类横滑条 cat-strip 恢复（全部/数码产品/教材书籍/生活用品/运动器材/游戏设备/服装/其他，
+  白底胶囊、选中 #1677FF 蓝底白字）；其下 subChips 横滑 + 右侧「筛选」白胶囊，
+  选中蓝字粗体+底部滑动指示条（弹簧 .42s cubic-bezier(.34,1.4,.64,1)）。
+  subChips 按分类配对（全部=推荐/最新/同校区/今日降价；其余=综合+关键词+同校区/今日降价，
+  关键词见 app.js SUBCHIPS）；综合=该分类最新，关键词 chip 走 matchQuery 别名过滤且与搜索框互斥清理，
+  同校区/今日降价走频道并持久化 db.channel，db.cat 持久化保留。
+- 商品列表：双列瀑布流改三列紧凑网格 goods-grid（repeat(3,minmax(0,1fr))、gap 6px、
+  卡片圆角 10px、图高 84px、标题 11px 两行、价格 14px、成色小标签、隐藏卖家/meta/原价、
+  收藏钮 32px）；桌面 >=720 四列、>=1100 五列放大；骨架屏同步三列 9 张。
+  卡片点击/收藏/详情逻辑不变。
+- 动效 V1.4+V1.5（CSS 末尾 V2.3 层覆盖）：页面进场上移淡入 340ms、图片渐显、空状态淡入、
+  弹层遮罩淡入 260ms+抽屉回弹 cubic-bezier(.25,1.35,.4,1)、输入焦点蓝边+柔光、
+  按压 105ms 收缩/松开 430ms 弹簧 cubic-bezier(.34,1.42,.64,1)（按钮/卡片/频道/分类chip/底栏）、
+  底栏选中胶囊弹簧 480ms+图标 pop 旋转过冲、快速下滑隐藏底栏/上滑或回顶或停 900ms 恢复
+  （贴底样式保留）、减动效（prefers-reduced-motion + 站内简洁档）全部瞬时。
+- dev-feedback 已从小程序各页移除，演示站本无悬浮钮，无动作；「我的→意见反馈」保留。
+- 求购/消息/我的/发布页已对齐部分保留；版本号 V2.3（title/品牌小字/页脚/meta/manifest/
+  style.css?v=2.3/app.js?v=2.3）。
+
+### 自检（实际运行）
+- node --check app.js 通过。
+- tests/selfcheck.js：60 passed, 0 failed（断言更新为 V2.3 契约：无四项发布菜单、发布直达表单、
+  模式行四入口、分类条存在、subChips 配对、三列网格、底栏可隐藏、动效参数）。
+- tests/logic-test.js：36 passed, 0 failed（新增 subChips 配对、切分类综合、关键词 chip 与搜索互斥、
+  同校区/今日降价频道、内部清仓频道、点分类退出内部频道、三列渲染、无 openPublishMenu、模式行）。
+- 旧数据兼容实测：预置旧 db（cat=数码产品、channel=毕业清仓、收藏[3]）加载后分类与收藏保留、
+  频道迁移回推荐、子频道为综合。
+- 本地 http 服务：/、style.css?v=2.3、app.js?v=2.3、manifest.json 均 200 且含 V2.3/cat-strip/subChips/goods-grid，
+  app.js 无 openPublishMenu/pub-menu。
+- 未做：无无头浏览器环境，未截图核对 320/375/430 视觉与真机手感，待手机复核。
+- 恢复方法：git revert 本次 commit。

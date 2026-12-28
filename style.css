@@ -724,10 +724,6 @@ body.detail-open #dock{display:none}
 #viewerStage .viewer-img{width:min(88vw,520px);height:min(70vh,520px);border-radius:17px;display:grid;place-items:center;transition:transform .25s var(--ease)}
 .viewer-bar{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;align-items:center;color:#fff}
 .viewer-bar button{min-width:52px;min-height:48px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-size:16px}
-.pub-menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.pub-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:17px;background:var(--glass);border:1px solid var(--line);text-align:left;min-height:92px}
-.pub-menu button b{font-size:16px}.pub-menu button span{color:var(--sub);font-size:12.5px}
-.pub-menu svg{width:26px;height:26px;fill:none;stroke:var(--cyan);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .form-grid{display:grid;gap:10px;margin-top:12px}
 .form-grid label{font-size:13px;color:var(--sub);display:grid;gap:6px}
 .form-grid input,.form-grid select,.form-grid textarea{background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;font:inherit;color:var(--ink);width:100%}
@@ -858,23 +854,10 @@ html:not([data-theme="light"]) #dock{background:rgba(13,21,38,.90)}
 color:#8A94A6!important;border-radius:0;overflow:visible}
 #publishBtn::before{display:none}
 #publishBtn:active{transform:scale(.94)}
-#publishBtn.open{color:#1677FF!important}
-/* 发布弹层盖住底栏（sheet/scrim 层级高于 dock）+ 小程序四项字图标列表 */
+/* 发布表单弹层盖住底栏（sheet/scrim 层级高于 dock） */
 #scrim{z-index:80}
 #sheet{z-index:90;max-height:88vh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
-.pub-menu{display:block;margin-top:6px}
-.pub-menu button{display:flex;flex-direction:row;align-items:center;gap:12px;width:100%;
-padding:12px 6px;min-height:60px;border:0;border-bottom:1px solid #F0F5FF;border-radius:12px;
-background:none;text-align:left;transition:transform .15s var(--ease),opacity .15s,background .2s}
-html:not([data-theme="light"]) .pub-menu button{border-bottom-color:rgba(255,255,255,.10)}
-.pub-menu button:last-child{border-bottom:0}
-.pub-menu button:active{transform:scale(.97);opacity:.85;background:rgba(22,119,255,.06)}
-.pub-ico{width:38px;height:38px;border-radius:12px;background:rgba(22,119,255,.12);color:#0958D9;
-display:grid;place-items:center;font-size:16px;font-weight:800;flex:none}
-.pub-texts{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pub-texts b{font-size:15px;color:var(--ink)}
-.pub-texts span{font-size:12.5px;color:var(--sub)}
-/* 求购广场（同步小程序 wants 页） */
+html:not([data-theme="light"]) /* 求购广场（同步小程序 wants 页） */
 .page-title{font-size:22px;font-weight:800;margin:14px 2px 4px}
 .page-sub{color:var(--sub);font-size:13px;margin:0 2px 14px}
 .want-toggle{margin:0 0 14px;min-height:48px;font-size:16px}
@@ -899,3 +882,87 @@ html:not([data-theme="light"]) .form-grid textarea{background:var(--glass2)}
  .row-card{gap:10px;padding:12px}.row-card .sp{margin-left:0}}
 @media(max-width:340px){.one-row-bar .channels{gap:10px}.channels button{font-size:13.5px}
  .one-row-bar .filter-btn span{display:inline}.one-row-bar .filter-btn{padding:0 10px}}
+
+/* ===== V2.3 同步小程序 17:07 版：发布弹层取消/分类条+子频道/三列网格/动效 V1.4+V1.5 ===== */
+/* 顶部吸顶区：品牌行(topbar)之下搜索+分类条+频道行吸顶，滚动加阴影 */
+.home-top{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:35;
+margin:0 -14px;padding:6px 14px 2px;background:rgba(245,248,255,.94);
+backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
+transition:box-shadow .25s ease}
+html:not([data-theme="light"]) .home-top{background:rgba(7,20,46,.92)}
+.home-top.scrolled{box-shadow:0 8px 20px rgba(10,40,90,.12)}
+.home-top .hero{margin-top:0}
+/* 分类横滑条：白底胶囊，选中蓝底白字 */
+.cat-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 2px 2px}
+.cat-strip::-webkit-scrollbar,.sub-chips::-webkit-scrollbar{display:none}
+.cat-strip button{flex:none;min-height:40px;padding:0 15px;border-radius:999px;background:#FFFFFF;
+border:1px solid var(--line);color:var(--sub);font-size:13.5px;white-space:nowrap}
+html:not([data-theme="light"]) .cat-strip button{background:var(--glass2)}
+.cat-strip button.active{background:#1677FF;border-color:#1677FF;color:#FFFFFF;font-weight:700}
+/* 子频道行：横滑 + 右侧筛选白胶囊，选中蓝字粗体+底部滑动指示条（弹簧 .42s） */
+.sub-row{display:flex;align-items:center;gap:8px}
+.sub-chips{position:relative;flex:1;min-width:0;display:flex;gap:18px;overflow-x:auto;
+scrollbar-width:none;padding:4px 2px 10px}
+.sub-chips button{flex:none;min-height:40px;padding:6px 1px;color:var(--sub);font-size:14.5px;white-space:nowrap}
+.sub-chips button.active{color:#1677FF;font-weight:800}
+.sub-indicator{position:absolute;bottom:4px;left:0;height:3px;border-radius:3px;background:#1677FF;
+transition:left .42s cubic-bezier(.34,1.4,.64,1),width .42s cubic-bezier(.34,1.4,.64,1),opacity .2s}
+.sub-row .filter-btn{min-height:40px;padding:0 15px;border-radius:999px;background:#FFFFFF;
+border:1px solid var(--line);color:var(--ink);font-weight:700;flex:none}
+html:not([data-theme="light"]) .sub-row .filter-btn{background:var(--glass2)}
+/* 三列紧凑网格（桌面宽屏放大列数） */
+.goods-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
+.goods-grid .card{margin-bottom:0;border-radius:10px}
+.goods-grid .card .thumb{height:84px;border-radius:10px 10px 0 0}
+.goods-grid .thumb-img{width:40px;height:40px}
+.goods-grid .tag{left:6px;top:6px;padding:2px 6px;font-size:10px}
+.goods-grid .fav-mini{right:4px;bottom:4px;width:32px;height:32px;font-size:14px}
+.goods-grid .card .body{padding:7px 8px 8px}
+.goods-grid .card h3{font-size:11px;line-height:1.35;min-height:29.7px}
+.goods-grid .price{font-size:14px;margin-top:3px}
+.goods-grid .orig,.goods-grid .meta{display:none}
+.goods-grid .skel{margin-bottom:0;border-radius:10px}
+.goods-grid .skel .sk-img{height:84px}
+.goods-grid .skel .sk-line{height:10px;margin:8px}
+@media(min-width:720px){.goods-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .goods-grid .card .thumb{height:120px}.goods-grid .thumb-img{width:56px;height:56px}
+ .goods-grid .card h3{font-size:12.5px;min-height:33.75px}.goods-grid .price{font-size:16px}
+ .goods-grid .fav-mini{width:36px;height:36px}.goods-grid .skel .sk-img{height:120px}}
+@media(min-width:1100px){.goods-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+ .goods-grid .card .thumb{height:130px}.goods-grid .skel .sk-img{height:130px}}
+/* 发布表单顶部模式行：闲置/免费赠送/毕业清仓/求购（四项弹层取消后入口不丢） */
+.pub-modes{display:flex;gap:8px;margin:12px 0 4px}
+.pub-modes button{flex:1;min-height:40px;padding:0 4px;border-radius:999px;background:#FFFFFF;
+border:1px solid var(--line);color:var(--sub);font-size:13.5px;white-space:nowrap}
+html:not([data-theme="light"]) .pub-modes button{background:var(--glass2)}
+.pub-modes button.active{background:#1677FF;border-color:#1677FF;color:#FFFFFF;font-weight:700}
+/* 动效 V1.4+V1.5：页面上移淡入 340ms */
+.page.active,.page.active.from-right,.page.active.from-left{animation:pageUpFade .34s cubic-bezier(.22,1,.36,1) both}
+@keyframes pageUpFade{from{opacity:0;transform:translateY(12px)}}
+/* 图片渐显、空状态淡入 */
+.thumb-img.reveal{transition:filter .45s ease,opacity .45s ease}
+.empty{animation:fade .3s ease both}
+/* 弹层遮罩淡入 260ms + 抽屉回弹 */
+#scrim{animation:fade .26s ease both}
+#sheet{animation:sheetSpring .46s cubic-bezier(.25,1.35,.4,1) both}
+@keyframes sheetSpring{from{transform:translate(-50%,70%);opacity:.6}}
+/* 输入焦点蓝边+柔光 */
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,
+.chat-input input:focus{border-color:#1677FF;box-shadow:0 0 0 3px rgba(22,119,255,.16);outline:none}
+/* 按压 105ms 快速收缩、松开 430ms 弹簧回弹（按钮/卡片/频道/分类chip/底栏） */
+button,.card,.cat-strip button,.sub-chips button,#dock button{
+transition:transform .43s cubic-bezier(.34,1.42,.64,1),color .25s,background .25s,border-color .25s,opacity .25s}
+button:active,.card:active{transition-duration:.105s;transform:scale(.96)}
+.card:active{transform:scale(.97)}
+.card.touching{transition-duration:.105s}
+/* 底栏：贴底保留，可隐藏；选中胶囊弹簧 480ms、图标 pop 旋转过冲 */
+#dock{transition:transform .42s cubic-bezier(.34,1.2,.64,1),opacity .25s}
+#dock.hide{transform:translateY(110%);opacity:0;pointer-events:none}
+#dockPill{transition:transform .48s cubic-bezier(.34,1.42,.64,1),width .48s cubic-bezier(.34,1.42,.64,1)}
+#dock button.active svg{animation:dockPop .48s cubic-bezier(.34,1.42,.64,1)}
+@keyframes dockPop{0%{transform:scale(.8) rotate(-8deg)}55%{transform:scale(1.28) rotate(5deg)}
+100%{transform:translateY(-1px) scale(1.12)}}
+/* 减动效：系统偏好 + 站内简洁档全部瞬时 */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+ html{scroll-behavior:auto}}

@@ -1,4 +1,4 @@
-// CampusGo V2.1 逻辑测试：Node DOM 桩真实运行 app.js，测别名/筛选/状态机/匹配/角标/游客数据
+// CampusGo V2.3 逻辑测试：Node DOM 桩真实运行 app.js，测别名/筛选/状态机/匹配/角标/游客数据
 const fs=require('fs'),vm=require('vm');
 function makeEl(){const el={children:[],dataset:{},style:{setProperty(){},removeProperty(){}},classList:{add(){},remove(){},toggle(){},contains:()=>false},
  setAttribute(){},getAttribute:()=>null,removeAttribute(){},addEventListener(){},appendChild(c){return c},
@@ -83,5 +83,27 @@ t('游客stats全0',run(`document.querySelector('#stats').innerHTML.includes('da
 t('信用计算',run(`creditOf('阿哲').score>=60&&creditOf('阿哲').reviews.length>=2`));
 // 免费赠送
 t('免费商品存在',run(`products.some(p=>p.price===0&&(p.tags||[]).includes('free'))`));
+
+// V2.3 分类条/subChips/发布直达
+t('subChips配对齐全',run(`CATS.every(c=>Array.isArray(SUBCHIPS[c]))&&SUBCHIPS['数码产品'].join()==='综合,键盘,鼠标,iPad,显示器,充电宝,同校区,今日降价'&&SUBCHIPS['全部'].join()==='推荐,最新,默认校区,今日降价'.replace('默认校区','同校区')`));
+run(`db.user=Object.assign({},IDENTITIES.buyer);db.identity='buyer';save();setCat('数码产品');`);
+t('切分类默认综合且只看该分类',run(`subChip==='综合'&&filtered().length>0&&filtered().every(p=>p.cat==='数码产品')`));
+run(`searchQ='鼠标';onSubChip('键盘');`);
+t('关键词chip过滤且与搜索框互斥',run(`searchQ===''&&filtered().length>0&&filtered().every(p=>p.title.includes('键盘'))`));
+run(`onSubChip('同校区');`);
+t('同校区chip走频道',run(`db.channel==='同校区'&&filtered().every(p=>p.campus==='主校区'&&p.cat==='数码产品')`));
+run(`setCat('全部');`);
+t('回全部保留同校区频道',run(`subChip==='同校区'&&filtered().every(p=>p.campus==='主校区')`));
+run(`onSubChip('推荐');setChannel('毕业清仓');`);
+t('内部清仓频道保留且子频道无选中',run(`subChip===null&&filtered().length>0&&filtered().every(p=>(p.tags||[]).includes('clearance'))`));
+run(`setCat('教材书籍');`);
+t('点分类退出内部频道',run(`db.channel==='推荐'&&subChip==='综合'&&filtered().every(p=>p.cat==='教材书籍')`));
+run(`setCat('全部');onSubChip('今日降价');`);
+t('今日降价chip走频道',run(`filtered().length>0&&filtered().every(p=>p.drop)`));
+run(`onSubChip('推荐');render();`);
+t('三列网格渲染无瀑布列',run(`document.querySelector('#grid').innerHTML.includes('class="card"')&&!document.querySelector('#grid').innerHTML.includes('class="col"')`));
+t('无四项发布菜单函数',run(`typeof openPublishMenu==='undefined'`));
+run(`openPublishForm('idle');`);
+t('发布表单模式行四入口',run(`document.querySelector('#sheetBody').innerHTML.includes('pub-modes')&&document.querySelector('#sheetBody').innerHTML.includes('免费赠送')&&document.querySelector('#sheetBody').innerHTML.includes('毕业清仓')&&document.querySelector('#sheetBody').innerHTML.includes('求购')`));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);

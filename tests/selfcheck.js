@@ -31,10 +31,11 @@ t('表单输入aria-label',js.includes('aria-label="手机号"')&&js.includes('a
 t('OG分享meta',html.includes('og:title')&&html.includes('apple-mobile-web-app-title'));
 console.log(`\nbase: ${pass} passed, ${fail} failed`);
 
-/* ===== V2.2 同步小程序断言（原 V2.1 扩展断言更新） ===== */
+/* ===== V2.3 同步小程序 17:07 版断言（原 V2.2 扩展断言更新） ===== */
 const t2=(name,cond)=>{cond?pass++:fail++;console.log((cond?'PASS ':'FAIL ')+name);};
-t2('V2.2版本标识',html.includes('V2.2')&&js.includes('V2.2')&&html.includes('style.css?v=2.2')&&html.includes('app.js?v=2.2'));
-t2('发布四项菜单',js.includes('发布闲置')&&js.includes('发布求购')&&js.includes('毕业清仓')&&js.includes('免费赠送')&&js.includes('openPublishMenu'));
+t2('V2.3版本标识',html.includes('V2.3')&&js.includes('V2.3')&&html.includes('style.css?v=2.3')&&html.includes('app.js?v=2.3')&&!html.includes('V2.2'));
+t2('发布无四项弹层直达表单',!js.includes('openPublishMenu')&&!js.includes('pub-menu')&&!css.includes('pub-menu')&&js.includes("openPublishForm('idle')"));
+t2('发布表单模式行四入口',js.includes('pub-modes')&&js.includes('data-pub-mode')&&js.includes("'free','免费赠送'")&&js.includes("'clearance','毕业清仓'")&&js.includes("'want','求购'"));
 t2('发布同风格无凸起加号',html.includes('id="publishBtn"')&&html.includes('<span>发布</span>')&&!html.includes('class="plus"')&&css.includes('#publishBtn{width:auto!important'));
 t2('搜索只留历史无热门',!js.includes('HOT_WORDS')&&!js.includes('<h4>热门搜索')&&js.includes('searchHistory')&&html.includes('searchPanel'));
 t2('别名词典',js.includes("'高数':'高等数学'")&&js.includes("'线代':'线性代数'")&&js.includes("'单车':'自行车'"));
@@ -60,12 +61,17 @@ t2('视觉色值深色',css.includes('#07142e')&&css.includes('#f2f8ff')&&css.in
 t2('底栏59胶囊',css.includes('height:59px')&&css.includes('blur(24px) saturate(1.7)'));
 t2('启动580ms',js.includes('},580);'));
 t2('光晕10s呼吸',css.includes('glowBreath 10s'));
-console.log(`\nV2.2 total: ${pass} passed, ${fail} failed`);
-t2('首页一行四频道加筛选',html.includes('one-row-bar')&&js.includes("const CHANNELS=['推荐','最新','同校区','今日降价']")&&!html.includes('id="entries"')&&!html.includes('id="catChips"'));
+console.log(`\nV2.3 total: ${pass} passed, ${fail} failed`);
+t2('首页分类条加子频道加筛选',html.includes('cat-strip')&&html.includes('id="catChips"')&&html.includes('id="subChips"')&&html.includes('home-top')&&js.includes("const CHANNELS=['推荐','最新','同校区','今日降价']"));
+t2('subChips按分类配对',js.includes("'全部':['推荐','最新','同校区','今日降价']")&&js.includes("'数码产品':['综合','键盘','鼠标','iPad','显示器','充电宝','同校区','今日降价']")&&js.includes("'教材书籍':['综合','高数','英语','数据结构','考研','四级','同校区','今日降价']")&&js.includes("'生活用品':['综合','台灯','收纳','冰箱','水壶','保温杯','同校区','今日降价']")&&js.includes("'运动器材':['综合','羽毛球','篮球','自行车','哑铃','瑜伽垫','同校区','今日降价']")&&js.includes("'游戏设备':['综合','Switch','手柄','PS5','Xbox','同校区','今日降价']")&&js.includes("'服装':['综合','外套','卫衣','运动鞋','双肩包','同校区','今日降价']")&&js.includes("'其他':['综合','绿植','吉他','滑板','同校区','今日降价']"));
+t2('分类条选中蓝底子频道指示条弹簧',css.includes('.cat-strip button.active{background:#1677FF')&&css.includes('.sub-indicator')&&css.includes('transition:left .42s cubic-bezier(.34,1.4,.64,1)'));
+t2('三列紧凑网格',html.includes('goods-grid')&&css.includes('grid-template-columns:repeat(3,minmax(0,1fr))')&&css.includes('.goods-grid .card .thumb{height:84px')&&css.includes('.goods-grid .orig,.goods-grid .meta{display:none}')&&js.includes("one.repeat(9)"));
 t2('分类排序进筛选弹窗',js.includes('id="fCat"')&&js.includes('id="fSort"')&&js.includes('筛选与排序'));
 t2('蓝色主色调',css.includes('#1677FF')&&css.includes('#0958D9')&&css.includes('#E6F4FF')&&css.includes('#F5F8FF'));
 t2('求购页内嵌表单',html.includes('wantInlineForm')&&html.includes('匹配关键词')&&html.includes('想要什么发出来，卖家带商品回复你'));
-t2('发布菜单字图标',js.includes('pub-ico\">闲')&&js.includes('pub-ico\">求')&&js.includes('pub-ico\">清')&&js.includes('pub-ico\">赠')&&js.includes('批量打包价 + 倒计时')&&js.includes('0 元发布，申请领取'));
-t2('底栏贴底常显',css.includes('#dock{left:0;right:0;bottom:0')&&css.includes('#dock.hide{transform:none'));
+t2('清仓免费求购入口保留',js.includes('openClearance')&&js.includes('openWantForm')&&js.includes("openPublishForm(k,d)"));
+t2('底栏贴底可隐藏900ms恢复',css.includes('#dock{left:0;right:0;bottom:0')&&css.includes('#dock.hide{transform:translateY(110%)')&&js.includes('900')&&js.includes('dy>14&&y>320'));
+t2('动效V14V15参数',css.includes('pageUpFade .34s')&&css.includes('cubic-bezier(.25,1.35,.4,1)')&&css.includes('#scrim{animation:fade .26s')&&css.includes('transition-duration:.105s')&&css.includes('.43s cubic-bezier(.34,1.42,.64,1)')&&css.includes('#dockPill{transition:transform .48s')&&css.includes('dockPop'));
 t2('localStorage键不变',js.includes("const KEY='campusgo_demo_v2'"));
+console.log(`\nfinal: ${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);
