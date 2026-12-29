@@ -1781,23 +1781,44 @@ $('#fxToggle').onclick=()=>{const g=$('#pageFxSeg');g.hidden=!g.hidden;$('#fxTog
 $('#gearBtn').onclick=()=>{const p=$('#settingsPanel');p.hidden=!p.hidden;if(!p.hidden)p.scrollIntoView({behavior:'smooth'});};
 /* 底栏整条下滑隐藏/上滑回顶恢复（含发布钮） */
 (function(){let lastY=scrollY,acc=0;addEventListener('scroll',()=>{const y=scrollY,dy=y-lastY;lastY=y;acc+=dy;const d=$('#dock');if(!d)return;if(y<80){d.classList.remove('dock-hidden');acc=0}else if(acc>60){d.classList.add('dock-hidden');acc=0}else if(acc<-40){d.classList.remove('dock-hidden');acc=0}},{passive:true});})();
-/* V2.8 首页商品区左右滑切子频道：水平位移明显大于纵向才触发，不干扰纵向滚动/下拉刷新 */
-(function(){const grid=$('#grid');if(!grid||!grid.addEventListener)return;let sx=null,sy=0,st=0,dx=0,h=false,busy=false;
+/* 首页左右滑边界（同步小程序）：45°归纵向/滚中不接管/到头阻尼48回弹220可打断/连滑只排最新/点击抑制/单项与失效安全 */
+(function(){const grid=$('#grid');if(!grid||!grid.addEventListener)return;
+ let sx=null,sy=0,st=0,dx=0,axis='undecided',busy=false,queue=0,reboundTimer=null,returnTimer=null,lastScrollAt=0;
+ addEventListener('scroll',()=>{lastScrollAt=Date.now()},{passive:true});
  const setX=(x,anim)=>{grid.style.transition=anim?'transform .22s cubic-bezier(.22,1,.36,1)':'';grid.style.transform=x?'translateX('+x+'px)':'';};
- grid.addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return;}busy=false;
-  sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();dx=0;h=false;},{passive:true});
+ const drain=()=>{if(busy)return;const q=queue;queue=0;if(q)go(q);};
+ const rebound=()=>{setX(0,true);clearTimeout(reboundTimer);reboundTimer=setTimeout(()=>{reboundTimer=null;drain();},220);};
+ function go(step){
+  if(busy){queue=step;return;}
+  const chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'];
+  if(!Array.isArray(chips)||chips.length<2){rebound();return;}
+  const i=chips.indexOf(subChip);if(i<0){rebound();return;}
+  const next=chips[i+step];if(!next){rebound();return;}
+  busy=true;const prev=subChip;
+  try{onSubChip(next,{swipe:true});}catch(e){subChip=prev;busy=false;render();rebound();return;}
+  setX(step>0?64:-64,false);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{setX(0,true);
+   returnTimer=setTimeout(()=>{returnTimer=null;busy=false;grid.style.transition='';drain();},240);}));
+ }
+ grid.addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return;}
+  clearTimeout(reboundTimer);reboundTimer=null; // 只打断回弹，不清回位防 busy 卡死
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();dx=0;axis='undecided';},{passive:true});
  grid.addEventListener('touchmove',e=>{if(sx===null)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
-  if(!h){if(Math.abs(dx)<12)return;if(Math.abs(dx)<Math.abs(dy)*1.4){sx=null;return;}h=true;}
-  setX(Math.max(-110,Math.min(110,dx)),false);},{passive:true});
- grid.addEventListener('touchend',e=>{if(sx===null)return;sx=null;
-  if(document.body.classList.contains('detail-open')){setX(0,true);return;}
-  if(!h||Math.abs(dx)<56||Date.now()-st>800){setX(0,true);return;}
+  if(axis==='undecided'){if(Math.max(Math.abs(dx),Math.abs(dy))<12)return;
+   axis=Math.abs(dx)>=Math.abs(dy)*1.4?'horizontal':'vertical';
+   if(axis==='horizontal'&&Date.now()-lastScrollAt<300&&Math.abs(dy)>4)axis='vertical';
+   if(axis==='horizontal')grid.dataset.suppressTap=String(Date.now()+350);}
+  if(axis!=='horizontal')return;
   const chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'],i=chips.indexOf(subChip),step=dx<0?1:-1;
-  const next=chips[i+step];if(!next){setX(0,true);return;}
-  busy=true;onSubChip(next,{swipe:true});setX(step>0?64:-64,false);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{setX(0,true);setTimeout(()=>{busy=false;grid.style.transition='';},240);}));
- },{passive:true});
- grid.addEventListener('touchcancel',()=>{sx=null;if(!busy)setX(0,true);},{passive:true});})();
+  const atEdge=chips.length<2||i<0||!chips[i+step];
+  setX(atEdge?Math.max(-48,Math.min(48,Math.round(dx*.35))):Math.max(-110,Math.min(110,dx)),false);},{passive:true});
+ grid.addEventListener('touchend',()=>{if(sx===null)return;sx=null;
+  if(document.body.classList.contains('detail-open')){setX(0,true);return;}
+  if(axis!=='horizontal'||Math.abs(dx)<56||Date.now()-st>800){rebound();return;}
+  go(dx<0?1:-1);},{passive:true});
+ grid.addEventListener('touchcancel',()=>{sx=null;rebound();},{passive:true});
+ grid.addEventListener('click',e=>{if(Date.now()<Number(grid.dataset.suppressTap||0)){e.stopPropagation();e.preventDefault();}},true);
+})();
 /* ---------- 搜索面板：只显示搜索历史（同步小程序，无热门搜索） ---------- */
 function renderSearchPanel(){ensureDb();const panel=$('#searchPanel');if(!panel)return;
  const hist=db.searchHistory.slice(0,8);

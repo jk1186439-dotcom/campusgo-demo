@@ -27,8 +27,8 @@ const sandbox={
   createElement:()=>makeEl(),body:makeEl(),documentElement:makeEl(),activeElement:null,
   addEventListener(){},contains:()=>true,hidden:false,visibilityState:'visible'},
 };
-sandbox.window=sandbox;sandbox.globalThis=sandbox;
-sandbox.document.body.classList={add(){},remove(){},toggle(){},contains:()=>false};
+sandbox.scrollTo=()=>{};sandbox.window=sandbox;sandbox.globalThis=sandbox;
+sandbox.document.body.contains=()=>true;sandbox.document.body.classList={add(){},remove(){},toggle(){},contains:()=>false};
 sandbox.document.documentElement.dataset={};
 sandbox.document.documentElement.style={setProperty(){}};
 vm.createContext(sandbox);
@@ -151,10 +151,10 @@ gridEl._ev.touchmove({touches:[{clientX:195,clientY:450}]});gridEl._ev.touchend(
 t('V2.8纵向滑动不切频道',run(`subChip==='最新'`));
 gridEl._ev.touchstart({touches:[{clientX:100,clientY:400}]});
 gridEl._ev.touchmove({touches:[{clientX:180,clientY:402}]});gridEl._ev.touchend({changedTouches:[{clientX:210,clientY:405}]});
-t('V2.8右滑回上一频道',run(`subChip==='推荐'`));
-gridEl._ev.touchstart({touches:[{clientX:100,clientY:400}]});
-gridEl._ev.touchmove({touches:[{clientX:190,clientY:402}]});gridEl._ev.touchend({changedTouches:[{clientX:220,clientY:405}]});
-t('V2.8首频道右滑到头不循环',run(`subChip==='推荐'`));
-
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail?1:0);
+setTimeout(()=>{ // 连滑队列在回位240ms后执行
+ t('V2.8右滑回上一频道(队列)',run(`subChip==='推荐'`));
+ gridEl._ev.touchstart({touches:[{clientX:100,clientY:400}]});
+ gridEl._ev.touchmove({touches:[{clientX:190,clientY:402}]});gridEl._ev.touchend({changedTouches:[{clientX:220,clientY:405}]});
+ setTimeout(()=>{t('V2.8首频道右滑到头不循环',run(`subChip==='推荐'`));
+  console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);},350);
+},400);
