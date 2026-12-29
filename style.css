@@ -1005,3 +1005,7 @@ box-shadow:0 8px 20px rgba(22,119,255,.45),0 0 0 4px rgba(255,255,255,.92)}
 html:not([data-theme="light"]) #publishBtn svg{box-shadow:0 8px 20px rgba(22,119,255,.5),0 0 0 4px rgba(13,21,38,.92)}
 #publishBtn span{margin-top:-12px}
 #publishBtn:active svg{transform:translateY(-16px) scale(.92)}
+
+/* V2.6 发布页返回键（同步小程序 pub-back） */
+.pub-back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px 0 10px;margin:0 0 10px -6px;border:0;border-radius:999px;background:#EAF3FF;color:#0958D9;font-size:15px;font-weight:700;cursor:pointer}
+.pub-back:active{transform:scale(.95);background:#D6E9FF}

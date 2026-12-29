@@ -308,3 +308,8 @@ https://jk1186439-dotcom.github.io/campusgo-demo/ 。本次同步小程序 13:38
 - 本地 http：/、index.html、style.css?v=2.4、app.js?v=2.4、manifest.json、favicon.svg 均 200，首页含 V2.4/搜索商品/subscribeKw/bellBtn。
 - 未做：无无头浏览器，未截图核对 320/375/430 视觉与真机手感，待手机复核。
 - 恢复方法：git revert 本次 commit。
+
+## V2.6（2026-12-29）发布页返回键
+- 同步小程序：发布商品页左上角加「‹ 返回」按钮（小程序 publish.wxml navigator switchTab 回首页 + publish.wxss .pub-back，热区88rpx，蓝色主色，含深色适配；.js 写入被拒，未用 goBack handler，编辑模式返回也回首页，待编辑器补 JS 后可改 navigateBack 优先）。
+- 演示站：发布闲置/免费赠送、发布求购、毕业清仓弹层顶部加同款 .pub-back 返回键，点击关弹层回上一视图；版本号 V2.6，css/js ?v=2.6 防缓存，localStorage 键不变。
+- 测试：node --check 通过，selfcheck 66/66，logic-test 36/36，本地 http 200。

@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.5（同步用户 2026-12-28 17:19 上传包：小程序17:07代码+动效精修第二轮，演示数据） — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V2.6（同步用户 2026-12-28 17:19 上传包：小程序17:07代码+动效精修第二轮，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、
@@ -194,7 +194,7 @@ function openLogin(){let code='',left=0,timer=null;
 /* ===== 页面：首页 ===== */
 /* V2.3 首页：分类横滑条 cat-strip + 按分类配对的子频道 subChips + 筛选（同步小程序 17:07 版） */
 let sortVal='new';
-const SORTS=[['new','最新发布'],['low','价格从低到高'],['high','价格从高到低'],['hot','热度优先']];/* V2.5 对齐小程序 sortOptions */
+const SORTS=[['new','最新发布'],['low','价格从低到高'],['high','价格从高到低'],['hot','热度优先']];/* V2.6 对齐小程序 sortOptions */
 const SUBCHIPS={'全部':['推荐','最新','同校区','今日降价'],
  '数码产品':['综合','键盘','鼠标','iPad','显示器','充电宝','同校区','今日降价'],
  '教材书籍':['综合','高数','英语','数据结构','考研','四级','同校区','今日降价'],
@@ -235,7 +235,7 @@ let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.ta
  $('#clearSearch').hidden=!v;
  deb=setTimeout(()=>{searchQ=v;if(v)clearKeywordChip();render();},220);});
 $('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch').hidden=true;const sk=$('#subscribeKw');if(sk)sk.hidden=true;render();$('#search').focus();};
-/* V2.5 首页头部对齐小程序：蓝色搜索按钮、关键词订阅、通知铃铛 */
+/* V2.6 首页头部对齐小程序：蓝色搜索按钮、关键词订阅、通知铃铛 */
 (function(){const inp=$('#search'),go=$('#searchBtn'),sub=$('#subscribeKw'),bell=$('#bellBtn');
  if(go)go.onclick=()=>{searchQ=inp.value.trim();if(searchQ)clearKeywordChip();render();};
  if(sub){const sync=()=>{sub.hidden=!inp.value.trim();};
@@ -282,7 +282,7 @@ $('#clearSearch').onclick=()=>{$('#search').value='';searchQ='';$('#clearSearch'
 function moveIndicator(){const box=$('#subChips');if(!box)return;
  const b=box.querySelector('button.active'),ind=box.querySelector('.sub-indicator');if(!ind)return;
  if(!b){ind.style.opacity='0';return;}ind.style.opacity='1';
- ind.style.width='22px';ind.style.left=(b.offsetLeft+(b.offsetWidth-22)/2)+'px';/* V2.5 小程序指示条固定44rpx居中 */
+ ind.style.width='22px';ind.style.left=(b.offsetLeft+(b.offsetWidth-22)/2)+'px';/* V2.6 小程序指示条固定44rpx居中 */
  if(b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'center',behavior:db.settings.motion==='reduce'?'auto':'smooth'});}
 function setChannel(c){db.channel=c;save();
  subChip=CHANNELS.includes(c)?deriveSub():null;renderSubChips();
@@ -318,7 +318,7 @@ function renderInner(keep){
  const list=filtered();$('#errorState').hidden=true;if(!keep)shown=PAGE;
  const page=list.slice(0,shown);
  $('#countLabel').textContent=list.length+' 件';
- $('#empty').hidden=list.length>0;/* V2.5 空状态文案对齐小程序 */
+ $('#empty').hidden=list.length>0;/* V2.6 空状态文案对齐小程序 */
  const _et=$('#emptyTitle'),_es=$('#emptySub');
  if(_et&&_es){const drop=(subChip||db.channel)==='今日降价';
   _et.textContent=drop?'今日暂无降价商品':'没有找到商品';
@@ -466,6 +466,7 @@ function closeSheet(){const sh=$('#sheet'),sc=$('#scrim');if(sh.hidden)return;
  sh.style.transform='translateX(-50%) translateY(105%)';sc.style.opacity='0';
  setTimeout(()=>{sh.hidden=true;sc.hidden=true;sh.style.transform='';sh.style.transition='';sc.style.opacity='';},390);}
 $('#scrim').onclick=closeSheet;
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#pubBack')){buzz(10);closeSheet();}});/* V2.6 发布页返回键：关弹层回上一视图 */
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();if(!$('#detail').hidden)closeDetail();}});
 
 function openBargain(p){if(needLogin())return;
@@ -621,7 +622,7 @@ function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.s
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
-$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.5 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
+$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.6 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
 $('#retryBtn').onclick=()=>{$('#errorState').hidden=true;showSkeleton();setTimeout(render,420);};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
@@ -858,7 +859,7 @@ function applyFilters(list){let out=list;
  if(FILTERS.max!=='')out=out.filter(p=>p.price<=+FILTERS.max);
  if(FILTERS.campus)out=out.filter(p=>p.campus===FILTERS.campus);
  if(FILTERS.cond)out=out.filter(p=>p.cond===FILTERS.cond);
- if(FILTERS.area)out=out.filter(p=>String(p.place||'').includes(FILTERS.area));/* V2.5 交易地点区域 */
+ if(FILTERS.area)out=out.filter(p=>String(p.place||'').includes(FILTERS.area));/* V2.6 交易地点区域 */
  const tb=['course','major','grade','version','isbn','notes'].filter(k=>FILTERS[k]);
  if(tb.length)out=out.filter(p=>{if(p.cat!=='教材书籍')return false;const m=textbookMeta(p);
   return tb.every(k=>String(m[k]).includes(FILTERS[k]));});
@@ -1170,7 +1171,7 @@ function openPublishForm(type,prefill){
  let images=(v.images||[]).slice();let coverIdx=0;let submitting=false;
  const paramHtml=cat=>(CAT_PARAMS[cat]||[]).map(k=>'<label>'+k+
   '<input data-param="'+k+'" value="'+esc((v.params||{})[k]||'')+'" placeholder="'+k+'"></label>').join('');
- openSheet('<h3>'+(type==='free'?'免费赠送':'发布闲置')+'（演示）</h3>'
+ openSheet('<button type="button" class="pub-back" id="pubBack" aria-label="返回上一页">‹ 返回</button><h3>'+(type==='free'?'免费赠送':'发布闲置')+'（演示）</h3>'
   +'<div class="pub-modes" role="group" aria-label="发布模式">'
   +[['idle','闲置'],['free','免费赠送'],['clearance','毕业清仓'],['want','求购']].map(m=>'<button type="button" data-pub-mode="'+m[0]+'" aria-pressed="'+(type===m[0])+'" class="'+(type===m[0]?'active':'')+'">'+m[1]+'</button>').join('')
   +'</div>'
@@ -1272,7 +1273,7 @@ function matchWantsForProduct(p){db.wants.filter(w=>w.status==='open').forEach(w
   notify('want','求购匹配提醒','「'+w.title+'」匹配到新上架「'+p.title+'」¥'+p.price,p.id);});}
 function openWantForm(prefill){if(needLogin())return;ensureDb();
  const pf=prefill||{};
- openSheet('<h3>发布求购（演示）</h3><div class="form-grid">'
+ openSheet('<button type="button" class="pub-back" id="pubBack" aria-label="返回上一页">‹ 返回</button><h3>发布求购（演示）</h3><div class="form-grid">'
   +'<label>想要什么<input id="wantTitle" aria-label="想要的商品" value="'+esc(pf.title||'')+'" placeholder="如：高等数学同济第七版"></label>'
   +'<label>匹配关键词<input id="wantKeyword" aria-label="匹配关键词" value="'+esc(pf.keyword||'')+'" placeholder="如：高等数学"></label>'
   +'<div class="form-2"><label>预算（元）<input id="wantBudget" type="number" value="'+esc(pf.budget||'')+'" placeholder="如 30"></label>'
@@ -1358,7 +1359,7 @@ function openClearance(){if(needLogin())return;ensureDb();
  const mine=products.filter(p=>p.seller===db.user.name&&p.status==='on_sale');
  const leave=db.clearance&&db.clearance.leaveDate?db.clearance.leaveDate:'';
  const days=leave?Math.max(0,Math.ceil((Date.parse(leave)-Date.now())/864e5)):null;
- openSheet('<h3>毕业清仓（演示）</h3>'
+ openSheet('<button type="button" class="pub-back" id="pubBack" aria-label="返回上一页">‹ 返回</button><h3>毕业清仓（演示）</h3>'
   +(days!==null?'<p class="demo-hint">离校倒计时：'+days+' 天</p>':'')
   +'<div class="form-grid"><label>离校日期<input id="clrDate" type="date" value="'+esc(leave)+'"></label>'
   +'<label>集中取货地点<select id="clrPlace">'+MEET_PLACES.map(c=>'<option>'+c+'</option>').join('')+'</select></label>'

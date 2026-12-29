@@ -1,10 +1,10 @@
-# 校易集 CampusGo V2.5 · 商业级移动端
+# 校易集 CampusGo V2.6 · 商业级移动端
 
 面向大学生的校园闲置交易平台，默认学校嘉兴南湖学院。纯 HTML/CSS/JS，
 56 件虚构演示商品，数据存浏览器 localStorage，不接入真实支付/短信/后端。
 
 **线上演示站**：https://jk1186439-dotcom.github.io/campusgo-demo/
-与微信小程序开发保持同步（standing 规则，见 ITERATION.md V2.5 记录）。
+与微信小程序开发保持同步（standing 规则，见 ITERATION.md V2.6 记录）。
 
 ## 本地运行
 

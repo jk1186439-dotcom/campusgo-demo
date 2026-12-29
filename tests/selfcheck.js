@@ -33,7 +33,8 @@ console.log(`\nbase: ${pass} passed, ${fail} failed`);
 
 /* ===== V2.3 同步小程序 17:07 版断言（原 V2.2 扩展断言更新） ===== */
 const t2=(name,cond)=>{cond?pass++:fail++;console.log((cond?'PASS ':'FAIL ')+name);};
-t2('V2.5版本标识',html.includes('V2.5')&&js.includes('V2.5')&&html.includes('style.css?v=2.5')&&html.includes('app.js?v=2.5'));
+t2('V2.6版本标识',html.includes('V2.6')&&js.includes('V2.6')&&html.includes('style.css?v=2.6')&&html.includes('app.js?v=2.6'));
+t2('V2.6发布页返回键',js.includes('id="pubBack"')&&js.includes("closest('#pubBack')")&&css.includes('.pub-back{'));
 t2('V2.4头部搜索订阅铃铛',html.includes('placeholder="搜索商品"')&&html.includes('id="searchBtn"')&&html.includes('id="subscribeKw"')&&html.includes('id="bellBtn"')&&js.includes('db.subscriptions'));
 t2('V2.4空状态文案',html.includes('没找到？带条件发求购')&&js.includes('今日暂无降价商品')&&js.includes('订阅关键词等上架'));
 t2('V2.4筛选抽屉chips',js.includes('fPriceChips')&&js.includes('交易地点区域')&&js.includes('件匹配')&&js.includes("'hot','热度优先'"));
