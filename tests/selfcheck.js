@@ -88,7 +88,7 @@ t2('V2.7议价换物胶囊存字段',js.includes('data-pub-flag')&&js.includes('
 const FXKEYS=['slide','cube','stack','elastic','fade','parallax','zoom','fan'];
 FXKEYS.forEach(k=>t2('V2.8动效key+类 '+k,js.includes("'"+k+"'")&&css.includes('.fx-anim-'+k)));
 ['跟手滑动','3D立方体旋转','卡片堆叠层叠','弹性回弹','淡入位移','视差滚动','缩放景深','扇形展开'].forEach(n=>t2('V2.8动效名 '+n,js.includes(n)));
-t2('V2.8设置入口+预览+去首页试',html.includes('id="pageFxSeg"')&&html.includes('id="fxPreviewStage"')&&html.includes('id="fxTryHome"')&&html.includes('翻页动效'));
+t2('设置齿轮+动效默认折叠+预览',html.includes('id="pageFxSeg"')&&html.includes('id="fxPreviewStage"')&&html.includes('id="gearBtn"')&&html.includes('id="fxToggle"')&&html.includes('翻页动效'));
 t2('V2.8选项热区选中蓝边',css.includes('.fx-opt{')&&css.includes('min-height:58px')&&css.includes('.fx-opt.active{border-color:#1677FF'));
 t2('V2.8旧数据默认slide',js.includes("db.settings.pageFx='slide'")&&js.includes('pageFx'));
 t2('V2.8方向感知from-r/l',js.includes('fx-from-r')&&js.includes('fx-from-l')&&css.includes('--fx-sign'));

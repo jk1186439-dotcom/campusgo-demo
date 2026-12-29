@@ -112,7 +112,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 
   <!-- 页面：我的（迁移时拆为独立小程序页面） -->
   <section class="page" id="page-me">
-    <div class="profile glass">
+    <div class="profile glass"><button class="gear-btn" id="gearBtn" aria-label="设置">⚙</button>
       <div class="avatar-ring"><div class="avatar" id="avatar">林</div></div>
       <div><h2 id="nick">游客</h2><p id="profileSub">登录后体验收藏、议价与发布</p>
       <span class="badge" id="authBadge">未登录</span></div>
@@ -123,14 +123,14 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
     <div class="stats glass" id="stats"></div>
     <div class="credit glass" id="creditCard"></div>
     <div class="menu glass" id="meMenu"></div>
-    <div class="settings glass">
+    <div class="settings glass" id="settingsPanel" hidden>
       <h3>外观与动效</h3>
       <div class="seg" id="themeSeg"><button data-v="light">浅色清新</button><button data-v="dark">深色科技</button><button data-v="auto">跟随系统</button></div>
       <div class="seg" id="motionSeg"><button data-v="max">极致</button><button data-v="std">均衡</button><button data-v="eco">省电</button><button data-v="reduce">简洁</button></div>
       <div class="set-row"><span>动画强度</span><div class="seg seg-sm" id="intensitySeg"><button data-v="soft">柔和</button><button data-v="std">标准</button><button data-v="strong">强</button></div></div>
-      <div class="set-row fx-head"><span>翻页动效</span><button class="fx-try" id="fxTryHome">去首页试 ›</button></div>
+      <div class="set-row fx-head"><span>翻页动效 <b id="fxCur"></b></span><button class="fx-try" id="fxToggle">设置 ▾</button></div>
       <p class="demo-hint fx-hint">首页切换分类 / 频道，或在商品区左右滑，网格按所选动效翻页。</p>
-      <div class="fx-grid" id="pageFxSeg" role="radiogroup" aria-label="翻页动效"></div>
+      <div class="fx-grid" id="pageFxSeg" role="radiogroup" aria-label="翻页动效" hidden></div>
       <div class="fx-preview" aria-hidden="true">
         <div class="fx-pv-stage" id="fxPreviewStage"><div class="fx-pv-grid">
           <div class="card fx-pv-card"><div class="thumb"></div><div class="body"><i></i><i class="short"></i></div></div>

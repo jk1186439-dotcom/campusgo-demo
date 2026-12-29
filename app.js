@@ -638,7 +638,7 @@ function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.s
 /* V2.8 翻页动效设置：8 种全列，名称+说明，选中蓝边+勾；点选即保存+预览播放 */
 function renderPageFx(){const box=$('#pageFxSeg');if(!box)return;const cur=pageFx();
  box.innerHTML=PAGE_FX.map(f=>'<button class="fx-opt'+(f[0]===cur?' active':'')+'" data-fx="'+f[0]+'" role="radio" aria-checked="'+(f[0]===cur)+'"><b>'+f[1]+'</b><small>'+f[2]+'</small></button>').join('');
- const lb=$('#fxPreviewLabel');if(lb)lb.textContent='预览 · '+(PAGE_FX.find(f=>f[0]===cur)||PAGE_FX[0])[1];}
+ const lb=$('#fxPreviewLabel');if(lb)lb.textContent='预览 · '+(PAGE_FX.find(f=>f[0]===cur)||PAGE_FX[0])[1];const fc=$('#fxCur');if(fc)fc.textContent=(PAGE_FX.find(f=>f[0]===cur)||PAGE_FX[0])[1];}
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
@@ -659,7 +659,7 @@ const pageScroll={};
 function setPage(name){pageScroll[curPage]=scrollY;const dir=PAGE_ORDER.indexOf(name)>=PAGE_ORDER.indexOf(curPage)?1:-1;curPage=name;
  $$('.page').forEach(p=>{const on=p.id==='page-'+name;p.classList.toggle('active',on);
   if(on){p.classList.remove('from-right','from-left');void p.offsetWidth;
-   p.classList.add(dir>0?'from-right':'from-left');}});/* 页面方向滑动：去右从右来、回左从左来 */
+   p.classList.add(dir>0?'from-right':'from-left');playPageFx(p,dir);}});/* tab切换按所选翻页动效进场 */
  $$('#dock button[data-page]').forEach(b=>{const on=b.dataset.page===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
  buzz(10);movePill();window.scrollTo({top:pageScroll[name]||0});/* V2.1 保留各页滚动位置 */
  if(name==='want')renderWants();if(name==='msg')renderChats();if(name==='me')renderMe();}
@@ -1712,7 +1712,7 @@ function menuAction(m){ensureDb();
   $('#fbSend').onclick=e=>{const tx=$('#fbText').value.trim();if(!tx){shake($('#fbText'));return;}
    ensureDb();db.feedbacks.unshift({id:Date.now(),text:tx,at:new Date().toISOString()});save();
    successBtn(e.currentTarget,'已收到',()=>{closeSheet();toast('反馈已记录（本地演示）');});};return;}
- if(m==='设置中心'){document.querySelector('.settings').scrollIntoView({behavior:'smooth'});return;}
+ if(m==='设置中心'){const p=$('#settingsPanel');p.hidden=false;p.scrollIntoView({behavior:'smooth'});return;}
  if(needLogin())return;
  if(m==='我的收藏'){const favs=products.filter(p=>db.favs.includes(p.id));
   openSheet('<h3>我的收藏</h3>'+(favs.length?favs.map(p=>
@@ -1775,9 +1775,12 @@ $('#intensitySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.intensity=b.dataset.v;save();renderMe();toast('动画强度已切换');};
 /* V2.8 翻页动效点选：保存+选中态刷新+即时预览+toast */
 $('#pageFxSeg').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;
- db.settings.pageFx=b.dataset.fx;save();buzz(10);renderPageFx();playPageFx($('#fxPreviewStage'),1);
+ db.settings.pageFx=b.dataset.fx;save();buzz(10);renderPageFx();$('#pageFxSeg').hidden=true;$('#fxToggle').textContent='设置 ▾';playPageFx($('#fxPreviewStage'),1);
  toast('翻页动效已切换为「'+(PAGE_FX.find(f=>f[0]===b.dataset.fx)||[])[1]+'」');};
-$('#fxTryHome').onclick=()=>{setPage('home');playPageFx($('#grid'),1);toast('切换分类 / 频道，或左右滑商品区试试');};
+$('#fxToggle').onclick=()=>{const g=$('#pageFxSeg');g.hidden=!g.hidden;$('#fxToggle').textContent=g.hidden?'设置 ▾':'收起 ▴';};
+$('#gearBtn').onclick=()=>{const p=$('#settingsPanel');p.hidden=!p.hidden;if(!p.hidden)p.scrollIntoView({behavior:'smooth'});};
+/* 底栏整条下滑隐藏/上滑回顶恢复（含发布钮） */
+(function(){let lastY=scrollY,acc=0;addEventListener('scroll',()=>{const y=scrollY,dy=y-lastY;lastY=y;acc+=dy;const d=$('#dock');if(!d)return;if(y<80){d.classList.remove('dock-hidden');acc=0}else if(acc>60){d.classList.add('dock-hidden');acc=0}else if(acc<-40){d.classList.remove('dock-hidden');acc=0}},{passive:true});})();
 /* V2.8 首页商品区左右滑切子频道：水平位移明显大于纵向才触发，不干扰纵向滚动/下拉刷新 */
 (function(){const grid=$('#grid');if(!grid||!grid.addEventListener)return;let sx=null,sy=0,st=0;
  grid.addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return;}
