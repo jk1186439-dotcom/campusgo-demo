@@ -33,7 +33,7 @@ console.log(`\nbase: ${pass} passed, ${fail} failed`);
 
 /* ===== V2.3 同步小程序 17:07 版断言（原 V2.2 扩展断言更新） ===== */
 const t2=(name,cond)=>{cond?pass++:fail++;console.log((cond?'PASS ':'FAIL ')+name);};
-t2('V2.8版本标识',html.includes('V2.8')&&js.includes('V2.8')&&html.includes('style.css?v=2.8')&&html.includes('app.js?v=2.8'));
+t2('V2.9版本标识',html.includes('V2.9')&&js.includes('V2.9')&&html.includes('style.css?v=2.9')&&html.includes('app.js?v=2.9'));
 t2('V2.6发布页返回键',js.includes('id="pubBack"')&&js.includes("closest('#pubBack')")&&css.includes('.pub-back{'));
 t2('V2.4头部搜索订阅铃铛',html.includes('placeholder="搜索商品"')&&html.includes('id="searchBtn"')&&html.includes('id="subscribeKw"')&&html.includes('id="bellBtn"')&&js.includes('db.subscriptions'));
 t2('V2.4空状态文案',html.includes('没找到？带条件发求购')&&js.includes('今日暂无降价商品')&&js.includes('订阅关键词等上架'));
@@ -76,8 +76,8 @@ t2('分类排序进筛选弹窗',js.includes('id="fCat"')&&js.includes('id="fSor
 t2('蓝色主色调',css.includes('#1677FF')&&css.includes('#0958D9')&&css.includes('#E6F4FF')&&css.includes('#F5F8FF'));
 t2('求购页内嵌表单',html.includes('wantInlineForm')&&html.includes('匹配关键词')&&html.includes('想要什么发出来，卖家带商品回复你'));
 t2('清仓免费求购入口保留',js.includes('openClearance')&&js.includes('openWantForm')&&js.includes("openPublishForm(k,d)"));
-t2('底栏贴底可隐藏900ms恢复',css.includes('#dock{left:0;right:0;bottom:0')&&css.includes('#dock.hide{transform:translateY(110%)')&&js.includes('900')&&js.includes('dy>14&&y>320'));
-t2('动效V14V15参数',css.includes('pageUpFade .34s')&&css.includes('cubic-bezier(.25,1.35,.4,1)')&&css.includes('#scrim{animation:fade .26s')&&css.includes('transition-duration:.105s')&&css.includes('.43s cubic-bezier(.34,1.42,.64,1)')&&css.includes('#dockPill{transition:transform .48s')&&css.includes('dockPop'));
+t2('V2.9底栏贴底常驻',css.includes('#dock{left:0;right:0;bottom:0')&&css.includes('#dock.hide,#dock.dock-hidden{transform:none;opacity:1;pointer-events:auto}')&&!js.includes('dockTimer'));
+t2('动效参数(V2.9令牌层覆盖)',css.includes('pageUpFade')&&css.includes('cubic-bezier(.25,1.35,.4,1)')&&css.includes('--dur-page:calc(400ms')&&css.includes('#dockPill{transition:transform var(--dur-dock)')&&css.includes('dockPop'));
 t2('localStorage键不变',js.includes("const KEY='campusgo_demo_v2'"));
 t2('V2.7发布四区区头状态胶囊',js.includes('pub-sec-head')&&js.includes('pubSt1')&&js.includes('pubSt4')&&js.includes('封面已就绪')&&js.includes('已定价')&&css.includes('.pub-sec-status.done'));
 t2('V2.7价格橙红大字',css.includes('--cg-price:#FF5A36')&&css.includes('.pub-price-box')&&css.includes('font-size:32px')&&js.includes('pubPriceHint'));
@@ -98,5 +98,23 @@ t2('V2.8弹性回弹曲线',css.includes('cubic-bezier(.34,1.56,.64,1)')&&css.in
 t2('V2.8减少动态降级淡入',js.includes("reduce?'fade':pageFx()")&&css.includes('@media(prefers-reduced-motion:reduce){.fx-run'));
 t2('V2.8左右滑切频道不扰纵滚',js.includes('Math.abs(dx)<56')&&js.includes('Math.abs(dy)*1.4')&&js.includes('touchmove')&&js.includes('opts.swipe'));
 t2('V2.8点选保存预览toast',js.includes("$('#pageFxSeg').onclick")&&js.includes("playPageFx($('#fxPreviewStage'),1)")&&js.includes('翻页动效已切换为'));
+/* ===== V2.9 底栏常驻断言：滚动不再隐藏 ===== */
+t2('V2.9 JS无hide/dock-hidden触发',!js.includes("classList.add('hide')")&&!js.includes("classList.add('dock-hidden')")&&!js.includes('dockTimer')&&!js.includes('dy>14&&y>320')&&!js.includes('acc>60'));
+t2('V2.9 CSS无底栏位移透明隐藏',!/#dock(\.hide|\.dock-hidden)[^{]*\{[^}]*translate/.test(css)&&!/#dock(\.hide|\.dock-hidden)[^{]*\{[^}]*opacity:0/.test(css)&&!/#dock(\.hide|\.dock-hidden)[^{]*\{[^}]*pointer-events:none/.test(css));
+t2('V2.9底栏常驻终局覆盖',css.includes('#dock{transform:none;opacity:1;pointer-events:auto}')&&css.includes('#dock{transition:none}'));
+t2('V2.9内容底部预留含安全区',css.includes('main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}')&&css.includes('height:calc(56px + env(safe-area-inset-bottom))'));
+t2('V2.9弹层详情例外保留',css.includes('body.detail-open #dock{display:none}')&&css.includes('#scrim{z-index:80}')&&css.includes('#sheet{z-index:90'));
+t2('V2.9发布按钮样式不变',css.includes('#publishBtn svg{padding:0!important')&&html.includes('id="publishBtn"'));
+/* ===== V2.9 动效放慢：统一时长令牌实际值（标准速度档 speed=1） ===== */
+const tok=n=>{const m=css.match(new RegExp('--'+n+':calc\\((\\d+)ms'));return m?+m[1]:NaN;};
+t2('V2.9令牌普通交互220-300ms',tok('dur-press')===220&&tok('dur-fast')===240&&tok('dur')===280&&tok('cg-dur')===240);
+t2('V2.9令牌页面/底栏/弹层320-450ms',tok('dur-page')===400&&tok('dur-dock')===450&&tok('dur-sheet')===450&&tok('dur-snap')===360&&tok('cg-dur-slow')===360);
+t2('V2.9令牌随速度设置缩放',css.includes('--dur:calc(280ms/var(--speed,1))')&&css.includes('--dur-page:calc(400ms/var(--speed,1))'));
+t2('V2.9按钮卡片分类用令牌',css.includes('button,.cat-strip button,.sub-chips button,#dock button{\ntransition:transform var(--dur)')&&css.includes('.card{transition:transform var(--dur)')&&css.includes('transition-duration:var(--dur-press)'));
+t2('V2.9底栏滑块指示条页面用令牌',css.includes('#dockPill{transition:transform var(--dur-dock)')&&css.includes('.sub-indicator{transition:left var(--dur-page)')&&css.includes('#catPill{transition:transform var(--dur-page)')&&css.includes('animation-duration:var(--dur-page)'));
+const fxDur=k=>{const m=css.match(new RegExp('\\.fx-anim-'+k+'[^}]*animation-duration:calc\\((\\d+)ms'));return m?+m[1]:NaN;};
+['slide','cube','stack','elastic','fade','parallax','zoom','fan'].forEach(k=>t2('V2.9翻页时长320-450 '+k+'='+fxDur(k)+'ms',fxDur(k)>=320&&fxDur(k)<=450));
+t2('V2.9跟手无过渡松手吸附360',js.includes("grid.style.transition=anim?'transform .36s")&&js.includes("grid.style.transform=x?'translateX('+x+'px)':''")&&js.includes('drain();},360)')&&js.includes('drain();},380)'));
+t2('V2.9减动效守卫仍瞬时',css.includes('body[data-motion="reduce"] .fx-anim-stack .card')&&css.includes('@media(prefers-reduced-motion:reduce){\n .fx-anim-stack .card'));
 console.log(`\nfinal: ${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);

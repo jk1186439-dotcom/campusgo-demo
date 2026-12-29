@@ -338,3 +338,31 @@ https://jk1186439-dotcom.github.io/campusgo-demo/ 。本次同步小程序 13:38
 - node --check app.js 通过；tests/selfcheck.js 97/97；tests/logic-test.js 70/70（新增 32 项：8 种逐种切换持久化+网格 fx 类+预览触发+选中态、旧数据无 pageFx 默认 slide、非法回退、分类/频道方向感知、减少动态降级、左右滑切频道/纵向不触发/到头不循环；logic 桩 classList 改真实 Set 并记录事件处理器）。
 - 本地 http 检查见 commit 前记录；未做：真机手感/320·375·430 视觉未验证，待手机复核。
 - 恢复方法：git revert 本次 commit。
+
+## V2.9（2026-12-29）底栏常驻 + 动效整体放慢
+用户要求同步演示站（不碰小程序 PC 项目）：浏览商品时底部导航不要消失，动效整体放慢。
+- 底栏常驻：移除两套滚动隐藏逻辑——app.js onScroll 的 hide 类触发+900ms 恢复定时器（dy>14&&y>320），
+  以及文件尾第二套 dock-hidden 累计下滑监听（acc>60 隐藏/acc<-40 恢复）；style.css 多处历史
+  #dock.hide 位移/透明规则（translate(-50%,120%)/140%/130%/110%+pointer-events:none）与
+  #dock.dock-hidden 规则全部移除/中和，末尾终局覆盖 #dock 与 .hide/.dock-hidden 均
+  transform:none;opacity:1;pointer-events:auto，底栏 transition:none 不再位移动画。
+  快速下滑、分类/频道切换、左右滑时底栏（含发布钮，样式不变）始终可见。
+- 内容不遮挡：main padding-bottom 72px+env(safe-area-inset-bottom)，底栏高 56px+安全区，预留充足。
+- 保留合理例外：详情页 body.detail-open 隐藏底栏改显详情底栏；弹层 scrim/sheet（z 80/90）覆盖底栏（z 50）。
+- 动效放慢（统一时长令牌层，style.css 末尾，不逐处乱改）：--dur-press 220ms / --dur-fast 240ms /
+  --dur 280ms（普通交互），--dur-page 400ms / --dur-dock 450ms / --dur-sheet 450ms / --dur-snap 360ms
+  （页面/翻页/底栏滑块/弹层/松手吸附），--cg-dur 240ms / --cg-dur-slow 360ms；均 calc(.../var(--speed,1))
+  随动画速度设置缩放（慢 0.8/标准 1/快 1.3，上述为标准档实际值）。
+  按钮/卡片（覆盖丝滑优化 160ms）/分类/子频道/底栏按钮/滑块/指示条/页面切换/弹层统一走令牌；
+  翻页 8 种 340-450ms（slide400/cube430/stack430/elastic450/fade340/parallax400/zoom400/fan450，
+  覆盖丝滑优化 240ms，卡片仍只前 6 张动画保帧率）；只放慢时长不降帧率，transform/opacity 为主。
+  首页左右滑跟手阶段仍 transition:none 跟手，松手吸附 220→360ms、回位队列 240→380ms；
+  底栏滑块挤压定时与 450ms 过渡对齐（340+140ms）。减动效/简洁档瞬时守卫在令牌层后重申。
+- 版本 V2.9（title/品牌/页脚/许可证/README/manifest/style.css?v=2.9/app.js?v=2.9 防缓存），
+  localStorage 键 campusgo_demo_v2 不变，全部功能保留。
+### 自检（实际运行）
+- node --check app.js 通过；tests/selfcheck.js 118/118（新增 V2.9 底栏常驻 6 项+时长令牌/翻页 8 种
+  时长实际值 15 项）；tests/logic-test.js 74/74（新增真实触发全部 scroll 监听模拟快速下滑/深处继续
+  下滑/分类频道切换后底栏无 hide/dock-hidden 类 4 项；连滑队列等待同步吸附时长）。
+- 未做：真机手感/320·375·430 视觉未验证，待手机复核。
+- 恢复方法：git revert 本次 commit。

@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.8（翻页动效8种可切换；V2.7 同步小程序阶段③发布页四区优化：四区区头/状态胶囊/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中，演示数据） — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V2.9（底部导航浏览商品时常驻不消失+动效整体放慢统一时长令牌；V2.8 翻页动效8种可切换；V2.7 同步小程序阶段③发布页四区优化：四区区头/状态胶囊/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、
@@ -642,7 +642,7 @@ function renderPageFx(){const box=$('#pageFxSeg');if(!box)return;const cur=pageF
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
-$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.8 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
+$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.9 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
 $('#retryBtn').onclick=()=>{$('#errorState').hidden=true;showSkeleton();setTimeout(render,420);};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
@@ -669,18 +669,13 @@ function movePill(){const b=$('#dock button.active'),pill=$('#dockPill');if(!b)r
  pill.style.transform='translateX('+to+'px) scaleX('+(1+Math.min(.55,dist/260))+')';/* 液态滑块先拉长 */
  pill.style.width=b.offsetWidth+'px';
  clearTimeout(pill._sq);pill._sq=setTimeout(()=>{pill.style.transform='translateX('+to+'px) scaleX(.94)';
-  pill._sq=setTimeout(()=>pill.style.transform='translateX('+to+'px) scaleX(1)',110);},300);}/* 到达挤压回弹，可连点追赶 */
+  pill._sq=setTimeout(()=>pill.style.transform='translateX('+to+'px) scaleX(1)',140);},340);}/* 到达挤压回弹，可连点追赶 */
 $$('#dock button[data-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 $('#publishBtn').onclick=()=>{buzz(10);if(needLogin())return;openPublishForm('idle');};/* V2.3 发布直达表单，无四项弹层 */
-let lastY=0,dockTimer=null;
+/* V2.9 底部导航常驻：滚动（含快速下滑）不再隐藏底栏，无 hide 触发与恢复定时器 */
 const onScroll=rafThrottle(()=>{const y=scrollY;
  if($('#detail').hidden)lastScroll=y;
  const ht=$('#homeTop');if(ht)ht.classList.toggle('scrolled',y>8);/* 吸顶区滚动加阴影 */
- const dy=y-lastY;/* V2.3 快速下滑隐藏底栏，上滑/回顶/停900ms恢复 */
- if(y<80||dy<-4)$('#dock').classList.remove('hide');
- else if(dy>14&&y>320)$('#dock').classList.add('hide');
- clearTimeout(dockTimer);dockTimer=setTimeout(()=>$('#dock').classList.remove('hide'),900);
- lastY=y;
  const k=Math.min(1,Math.max(0,y/140));
  document.documentElement.style.setProperty('--shrink',k.toFixed(3));/* 顶栏随滚动连续收缩 */
  if(db.settings.motion==='max'||db.settings.motion==='std')
@@ -1779,15 +1774,14 @@ $('#pageFxSeg').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;
  toast('翻页动效已切换为「'+(PAGE_FX.find(f=>f[0]===b.dataset.fx)||[])[1]+'」');};
 $('#fxToggle').onclick=()=>{const g=$('#pageFxSeg');g.hidden=!g.hidden;$('#fxToggle').textContent=g.hidden?'设置 ▾':'收起 ▴';};
 $('#gearBtn').onclick=()=>{const p=$('#settingsPanel');p.hidden=!p.hidden;if(!p.hidden)p.scrollIntoView({behavior:'smooth'});};
-/* 底栏整条下滑隐藏/上滑回顶恢复（含发布钮） */
-(function(){let lastY=scrollY,acc=0;addEventListener('scroll',()=>{const y=scrollY,dy=y-lastY;lastY=y;acc+=dy;const d=$('#dock');if(!d)return;if(y<80){d.classList.remove('dock-hidden');acc=0}else if(acc>60){d.classList.add('dock-hidden');acc=0}else if(acc<-40){d.classList.remove('dock-hidden');acc=0}},{passive:true});})();
-/* 首页左右滑边界（同步小程序）：45°归纵向/滚中不接管/到头阻尼48回弹220可打断/连滑只排最新/点击抑制/单项与失效安全 */
+/* V2.9 底栏整条常驻（含发布钮）：已移除下滑隐藏/上滑恢复的第二套 dock-hidden 滚动监听，分类切换与左右滑同样不隐藏 */
+/* 首页左右滑边界（同步小程序）：45°归纵向/滚中不接管/到头阻尼48回弹360可打断/连滑只排最新/点击抑制/单项与失效安全 */
 (function(){const grid=$('#grid');if(!grid||!grid.addEventListener)return;
  let sx=null,sy=0,st=0,dx=0,axis='undecided',busy=false,queue=0,reboundTimer=null,returnTimer=null,lastScrollAt=0;
  addEventListener('scroll',()=>{lastScrollAt=Date.now()},{passive:true});
- const setX=(x,anim)=>{grid.style.transition=anim?'transform .22s cubic-bezier(.22,1,.36,1)':'';grid.style.transform=x?'translateX('+x+'px)':'';};
+ const setX=(x,anim)=>{grid.style.transition=anim?'transform .36s cubic-bezier(.22,1,.36,1)':'';/* V2.9 跟手无过渡，松手吸附360ms */grid.style.transform=x?'translateX('+x+'px)':'';};
  const drain=()=>{if(busy)return;const q=queue;queue=0;if(q)go(q);};
- const rebound=()=>{setX(0,true);clearTimeout(reboundTimer);reboundTimer=setTimeout(()=>{reboundTimer=null;drain();},220);};
+ const rebound=()=>{setX(0,true);clearTimeout(reboundTimer);reboundTimer=setTimeout(()=>{reboundTimer=null;drain();},360);};
  function go(step){
   if(busy){queue=step;return;}
   const chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'];
@@ -1798,7 +1792,7 @@ $('#gearBtn').onclick=()=>{const p=$('#settingsPanel');p.hidden=!p.hidden;if(!p.
   try{onSubChip(next,{swipe:true});}catch(e){subChip=prev;busy=false;render();rebound();return;}
   setX(step>0?64:-64,false);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{setX(0,true);
-   returnTimer=setTimeout(()=>{returnTimer=null;busy=false;grid.style.transition='';drain();},240);}));
+   returnTimer=setTimeout(()=>{returnTimer=null;busy=false;grid.style.transition='';drain();},380);}));
  }
  grid.addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return;}
   clearTimeout(reboundTimer);reboundTimer=null; // 只打断回弹，不清回位防 busy 卡死

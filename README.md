@@ -1,10 +1,10 @@
-# 校易集 CampusGo V2.8 · 商业级移动端
+# 校易集 CampusGo V2.9 · 商业级移动端
 
 面向大学生的校园闲置交易平台，默认学校嘉兴南湖学院。纯 HTML/CSS/JS，
 56 件虚构演示商品，数据存浏览器 localStorage，不接入真实支付/短信/后端。
 
 **线上演示站**：https://jk1186439-dotcom.github.io/campusgo-demo/
-与微信小程序开发保持同步（standing 规则，见 ITERATION.md V2.8 记录）。
+与微信小程序开发保持同步（standing 规则，见 ITERATION.md V2.9 记录；底部导航浏览商品时常驻不消失，动效整体放慢）。
 
 ## 本地运行
 
@@ -40,7 +40,7 @@ python3 -m http.server 8123
 - `TASKS.md` — 七阶段任务单与状态
 - `TEST-REPORT.md` — 测试结果与待真机清单
 - `MIGRATION.md` — 微信原生小程序迁移方案
-- `tests/selfcheck.js` — 静态断言；`tests/logic-test.js` — Node 逻辑测试（含 V2.8 翻页动效 8 种逐种切换）
+- `tests/selfcheck.js` — 静态断言；`tests/logic-test.js` — Node 逻辑测试（含 V2.8 翻页动效 8 种逐种切换、V2.9 底栏常驻滚动模拟）
 - `ITERATION.md` — V2.0 时期迭代记录（历史保留）
 
 运行测试：`node tests/selfcheck.js && node tests/logic-test.js && node --check app.js`

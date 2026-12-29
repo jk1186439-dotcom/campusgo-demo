@@ -22,7 +22,7 @@ const sandbox={
  IntersectionObserver:class{observe(){}},
  Image:class{},
  URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},
- addEventListener(){},
+ _winEv:{},addEventListener(t,f){(sandbox._winEv[t]=sandbox._winEv[t]||[]).push(f);},
  document:{querySelector:s=>els[s]||(els[s]=makeEl()),querySelectorAll:()=>[],
   createElement:()=>makeEl(),body:makeEl(),documentElement:makeEl(),activeElement:null,
   addEventListener(){},contains:()=>true,hidden:false,visibilityState:'visible'},
@@ -151,10 +151,25 @@ gridEl._ev.touchmove({touches:[{clientX:195,clientY:450}]});gridEl._ev.touchend(
 t('V2.8纵向滑动不切频道',run(`subChip==='最新'`));
 gridEl._ev.touchstart({touches:[{clientX:100,clientY:400}]});
 gridEl._ev.touchmove({touches:[{clientX:180,clientY:402}]});gridEl._ev.touchend({changedTouches:[{clientX:210,clientY:405}]});
-setTimeout(()=>{ // 连滑队列在回位240ms后执行
+/* ===== V2.9 底栏常驻：真实触发全部 scroll 监听模拟快速下滑/上滑/回顶 ===== */
+const dockEl=sandbox.document.querySelector('#dock');
+const fireScroll=y=>{sandbox.scrollY=y;(sandbox._winEv.scroll||[]).forEach(f=>f());};
+[0,400,900,1600,2400,1200,300,0].forEach(fireScroll); // 快速下滑到深处再上滑回顶
+setTimeout(()=>{ // 等 rafThrottle 的 rAF 回调执行完
+ t('V2.9快速下滑后底栏无hide类',!dockEl.classList.contains('hide'));
+ t('V2.9快速下滑后底栏无dock-hidden类',!dockEl.classList.contains('dock-hidden'));
+ fireScroll(3000);fireScroll(3600);
+ setTimeout(()=>{
+  t('V2.9深处继续下滑底栏仍常驻',!dockEl.classList.contains('hide')&&!dockEl.classList.contains('dock-hidden'));
+  run(`setCat('数码产品');onSubChip('键盘');setCat('全部');onSubChip('推荐');`);
+  t('V2.9分类频道切换后底栏仍常驻',!dockEl.classList.contains('hide')&&!dockEl.classList.contains('dock-hidden'));
+  run(`setCat('全部');onSubChip('最新');`);fireScroll(0); // 恢复连滑队列测试前状态
+setTimeout(()=>{ // 连滑队列在回位380ms后执行(V2.9吸附放慢)
  t('V2.8右滑回上一频道(队列)',run(`subChip==='推荐'`));
  gridEl._ev.touchstart({touches:[{clientX:100,clientY:400}]});
  gridEl._ev.touchmove({touches:[{clientX:190,clientY:402}]});gridEl._ev.touchend({changedTouches:[{clientX:220,clientY:405}]});
  setTimeout(()=>{t('V2.8首频道右滑到头不循环',run(`subChip==='推荐'`));
   console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);},350);
-},400);
+},520);
+ },30);
+},30);
