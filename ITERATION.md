@@ -313,3 +313,17 @@ https://jk1186439-dotcom.github.io/campusgo-demo/ 。本次同步小程序 13:38
 - 同步小程序：发布商品页左上角加「‹ 返回」按钮（小程序 publish.wxml navigator switchTab 回首页 + publish.wxss .pub-back，热区88rpx，蓝色主色，含深色适配；.js 写入被拒，未用 goBack handler，编辑模式返回也回首页，待编辑器补 JS 后可改 navigateBack 优先）。
 - 演示站：发布闲置/免费赠送、发布求购、毕业清仓弹层顶部加同款 .pub-back 返回键，点击关弹层回上一视图；版本号 V2.6，css/js ?v=2.6 防缓存，localStorage 键不变。
 - 测试：node --check 通过，selfcheck 66/66，logic-test 36/36，本地 http 200。
+
+## V2.7（2026-12-29）同步小程序阶段③发布页四区优化
+来源：~/workspace/campusgo-stage3/阶段3-发布页四区优化记录.md（小程序 publish 四区区头/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中/全局设计令牌）。演示站发布弹层（闲置/免费赠送）同步，全部功能与 localStorage 键 campusgo_demo_v2、旧草稿/旧数据兼容、演示标注保留，不接入支付。
+- 四区层级：01 商品图片 / 02 基本信息（标题/分类/成色/类目参数）/ 03 出售价格 / 04 描述与面交；区头=序号徽章+标题+状态胶囊，状态随字段实时刷新（封面已就绪·n/9、已填写/待填写、已定价/待定价/免费赠送、描述已填写/选填）。
+- 价格突出：浅橙容器+售价 ¥ 橙红 #FF5A36 32px 大字（同步小程序 64rpx），原价弱化；可议价/可换物胶囊可切换，存草稿与商品 bargain/swap 字段+tags（旧草稿无字段默认可议价）；原价>售价时显示「约为原价的 X 折」。
+- 描述快捷标签（九成新/配件齐全/可小刀/急出/支持自提/无拆无修）点击增删、含则选中蓝底；面交点 chips 与下拉双向同步选中态；输入已填浅蓝边（is-filled）、聚焦蓝边柔光；类目参数/成色/面交变更也自动存草稿。
+- 底部降级玻璃栏：sticky 贴弹层底，半透明 .94+顶高光+柔阴影，backdrop-filter:none 不依赖模糊，安全区 env(safe-area-inset-bottom) 预留，预览/发布双钮，提交中 is-submitting 态；全局 --cg-* 设计令牌（价格色/圆角/阴影/160·280ms 时长）追加覆盖层，深色配套，减动效关闭本层过渡。无绿色主导色。
+- 版本 V2.7（title/品牌/页脚/许可证/README/manifest/style.css?v=2.7/app.js?v=2.7 防缓存）。
+### 自检（实际运行）
+- node --check app.js 通过；tests/selfcheck.js 71/71；tests/logic-test.js 38/38（含四区/底部栏渲染、免费赠送四区断言）。
+- CSS 括号 950/950；发布表单全部旧 id 无丢失；localStorage 键不变；manifest JSON 合法。
+- 本地 http：/、index.html、style.css?v=2.7、app.js?v=2.7、manifest.json、favicon.svg 均 200，首页含 V2.7。
+- 未做：无真机/无头浏览器截图，320/375/430 视觉、键盘遮挡、安全区实机未验证，待手机复核。
+- 恢复方法：git revert 本次 commit。

@@ -33,7 +33,7 @@ console.log(`\nbase: ${pass} passed, ${fail} failed`);
 
 /* ===== V2.3 同步小程序 17:07 版断言（原 V2.2 扩展断言更新） ===== */
 const t2=(name,cond)=>{cond?pass++:fail++;console.log((cond?'PASS ':'FAIL ')+name);};
-t2('V2.6版本标识',html.includes('V2.6')&&js.includes('V2.6')&&html.includes('style.css?v=2.6')&&html.includes('app.js?v=2.6'));
+t2('V2.7版本标识',html.includes('V2.7')&&js.includes('V2.7')&&html.includes('style.css?v=2.7')&&html.includes('app.js?v=2.7'));
 t2('V2.6发布页返回键',js.includes('id="pubBack"')&&js.includes("closest('#pubBack')")&&css.includes('.pub-back{'));
 t2('V2.4头部搜索订阅铃铛',html.includes('placeholder="搜索商品"')&&html.includes('id="searchBtn"')&&html.includes('id="subscribeKw"')&&html.includes('id="bellBtn"')&&js.includes('db.subscriptions'));
 t2('V2.4空状态文案',html.includes('没找到？带条件发求购')&&js.includes('今日暂无降价商品')&&js.includes('订阅关键词等上架'));
@@ -79,5 +79,10 @@ t2('清仓免费求购入口保留',js.includes('openClearance')&&js.includes('o
 t2('底栏贴底可隐藏900ms恢复',css.includes('#dock{left:0;right:0;bottom:0')&&css.includes('#dock.hide{transform:translateY(110%)')&&js.includes('900')&&js.includes('dy>14&&y>320'));
 t2('动效V14V15参数',css.includes('pageUpFade .34s')&&css.includes('cubic-bezier(.25,1.35,.4,1)')&&css.includes('#scrim{animation:fade .26s')&&css.includes('transition-duration:.105s')&&css.includes('.43s cubic-bezier(.34,1.42,.64,1)')&&css.includes('#dockPill{transition:transform .48s')&&css.includes('dockPop'));
 t2('localStorage键不变',js.includes("const KEY='campusgo_demo_v2'"));
+t2('V2.7发布四区区头状态胶囊',js.includes('pub-sec-head')&&js.includes('pubSt1')&&js.includes('pubSt4')&&js.includes('封面已就绪')&&js.includes('已定价')&&css.includes('.pub-sec-status.done'));
+t2('V2.7价格橙红大字',css.includes('--cg-price:#FF5A36')&&css.includes('.pub-price-box')&&css.includes('font-size:32px')&&js.includes('pubPriceHint'));
+t2('V2.7底部降级玻璃栏安全区',css.includes('.pub-bottom-bar{position:sticky')&&css.includes('backdrop-filter:none')&&css.includes('env(safe-area-inset-bottom)')&&js.includes('is-submitting'));
+t2('V2.7聚焦已填标签面交选中',css.includes('.is-filled')&&js.includes('data-desc-tag')&&js.includes('data-meet')&&css.includes('.desc-tag.on')&&css.includes('.meet-chip.on'));
+t2('V2.7议价换物胶囊存字段',js.includes('data-pub-flag')&&js.includes('bargain:bargain,swap:swap')&&css.includes('.pub-flag.on'));
 console.log(`\nfinal: ${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);

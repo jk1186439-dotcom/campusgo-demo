@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.6（同步用户 2026-12-28 17:19 上传包：小程序17:07代码+动效精修第二轮，演示数据） — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V2.7（同步小程序阶段③发布页四区优化：四区区头/状态胶囊/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、
@@ -622,7 +622,7 @@ function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.s
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
-$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.6 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
+$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.7 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
 $('#retryBtn').onclick=()=>{$('#errorState').hidden=true;showSkeleton();setTimeout(render,420);};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
@@ -1167,38 +1167,87 @@ const CAT_PARAMS={'教材书籍':['课程','专业','年级','版本','ISBN','�
 function openPublishForm(type,prefill){
  ensureDb();const draft=(db.draft&&db.draft.type===type)?db.draft:{};
  const v=Object.assign({title:'',price:type==='free'?'0':'',orig:'',cat:'其他',cond:'九成新',
-  place:'图书馆门口',desc:'',params:{}},draft,prefill||{});
+  place:'图书馆门口',desc:'',params:{},bargain:true,swap:false},draft,prefill||{});
  let images=(v.images||[]).slice();let coverIdx=0;let submitting=false;
+ let bargain=v.bargain!==false,swap=!!v.swap;/* V2.7 议价/换物胶囊（同步小程序价格区），存草稿与商品字段，旧草稿无此字段默认可议价 */
+ const DESC_TAGS=['九成新','配件齐全','可小刀','急出','支持自提','无拆无修'];
+ const secHead=(n,t,id)=>'<div class="pub-sec-head"><span class="pub-sec-no" aria-hidden="true">'+n+'</span><h4>'+t+'</h4><span class="pub-sec-status" id="'+id+'"></span></div>';
  const paramHtml=cat=>(CAT_PARAMS[cat]||[]).map(k=>'<label>'+k+
   '<input data-param="'+k+'" value="'+esc((v.params||{})[k]||'')+'" placeholder="'+k+'"></label>').join('');
  openSheet('<button type="button" class="pub-back" id="pubBack" aria-label="返回上一页">‹ 返回</button><h3>'+(type==='free'?'免费赠送':'发布闲置')+'（演示）</h3>'
   +'<div class="pub-modes" role="group" aria-label="发布模式">'
   +[['idle','闲置'],['free','免费赠送'],['clearance','毕业清仓'],['want','求购']].map(m=>'<button type="button" data-pub-mode="'+m[0]+'" aria-pressed="'+(type===m[0])+'" class="'+(type===m[0]?'active':'')+'">'+m[1]+'</button>').join('')
   +'</div>'
-  +'<div class="form-grid">'
-  +'<label>商品标题<input id="pubTitle" aria-label="商品标题" value="'+esc(v.title)+'" placeholder="如：高等数学同济第七版"></label>'
+  /* V2.7 四区层级（同步小程序阶段③）：01图片 02基本信息 03出售价格 04描述与面交，区头=序号+标题+状态胶囊 */
+  +'<div class="form-grid pub-form">'
+  +'<section class="pub-sec" aria-label="商品图片">'+secHead(1,'商品图片','pubSt1')
   +'<div><span style="font-size:13px;color:var(--sub)">图片（多选 · 自动压缩 · 拖动排序 · 点封面设封面）</span>'
   +'<div class="img-strip" id="imgStrip" style="margin-top:8px"></div>'
   +'<label class="ghost wide" style="display:grid;place-items:center;cursor:pointer">选择图片'
   +'<input id="pubFiles" type="file" accept="image/*" multiple hidden></label>'
-  +'<p class="demo-hint" id="imgHint"></p></div>'
-  +'<div class="form-2"><label>价格（元）<input id="pubPrice" type="number" inputmode="decimal" value="'+esc(v.price)+'" '+(type==='free'?'disabled':'')+' placeholder="0 为免费"></label>'
-  +'<label>原价（元）<input id="pubOrig" type="number" inputmode="decimal" value="'+esc(v.orig)+'" placeholder="选填"></label></div>'
+  +'<p class="demo-hint" id="imgHint"></p></div></section>'
+  +'<section class="pub-sec" aria-label="基本信息">'+secHead(2,'基本信息','pubSt2')
+  +'<label>商品标题<input id="pubTitle" aria-label="商品标题" value="'+esc(v.title)+'" placeholder="如：高等数学同济第七版"></label>'
   +'<div class="form-2"><label>分类<select id="pubCat">'+CATS.slice(1).map(c=>'<option '+(v.cat===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
   +'<label>成色<select id="pubCond">'+['全新','九五新','九成新','八五新','八成新','七五新','七成新'].map(c=>'<option '+(v.cond===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label></div>'
-  +'<div class="form-2" id="pubParams">'+paramHtml(v.cat)+'</div>'
-  +'<label>面交地点<select id="pubPlace">'+MEET_PLACES.map(c=>'<option '+(v.place===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
+  +'<div class="form-2" id="pubParams">'+paramHtml(v.cat)+'</div></section>'
+  +'<section class="pub-sec" aria-label="出售价格">'+secHead(3,'出售价格','pubSt3')
+  +'<div class="pub-price-box"><div class="pub-price-row">'
+  +'<label class="pub-price-main">售价（元）<span class="pub-price-input"><i aria-hidden="true">¥</i><input id="pubPrice" type="number" inputmode="decimal" value="'+esc(v.price)+'" '+(type==='free'?'disabled':'')+' placeholder="0 为免费"></span></label>'
+  +'<label class="pub-price-orig">原价（元）<input id="pubOrig" type="number" inputmode="decimal" value="'+esc(v.orig)+'" placeholder="选填"></label></div>'
+  +'<div class="pub-flags" role="group" aria-label="交易方式">'
+  +'<button type="button" class="pub-flag" data-pub-flag="bargain" aria-pressed="'+bargain+'">可议价</button>'
+  +'<button type="button" class="pub-flag" data-pub-flag="swap" aria-pressed="'+swap+'">可换物</button>'
+  +'<span class="pub-price-hint" id="pubPriceHint"></span></div></div></section>'
+  +'<section class="pub-sec" aria-label="描述与面交">'+secHead(4,'描述与面交','pubSt4')
   +'<label>描述<textarea id="pubDesc" placeholder="成色、瑕疵、配件如实写">'+esc(v.desc)+'</textarea></label>'
+  +'<div class="desc-tags" role="group" aria-label="描述快捷标签">'
+  +DESC_TAGS.map(t=>'<button type="button" class="desc-tag" data-desc-tag="'+t+'" aria-pressed="false">＋'+t+'</button>').join('')+'</div>'
+  +'<label>面交地点<select id="pubPlace">'+MEET_PLACES.map(c=>'<option '+(v.place===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'
+  +'<div class="meet-chips" role="group" aria-label="常用面交点">'
+  +MEET_PLACES.map(c=>'<button type="button" class="meet-chip" data-meet="'+c+'" aria-pressed="false">'+c+'</button>').join('')+'</div></section>'
   +'</div><p class="demo-hint" id="draftHint">'+(db.draft?'已恢复自动保存的草稿':'草稿会自动保存')+'</p>'
+  /* V2.7 底部降级玻璃栏：sticky 贴弹层底 + 安全区预留，不依赖 backdrop-filter */
+  +'<div class="pub-bottom-bar" id="pubBottomBar">'
   +'<button class="ghost wide" id="pubPreview">发布前预览</button>'
-  +'<button class="primary wide" id="pubSubmit">发布</button>');
+  +'<button class="primary wide" id="pubSubmit">发布</button></div>');
  const collect=()=>{const params={};$$('#pubParams [data-param]').forEach(i=>params[i.dataset.param]=i.value.trim());
   return{type:type,title:$('#pubTitle').value.trim(),price:$('#pubPrice').value,orig:$('#pubOrig').value,
    cat:$('#pubCat').value,cond:$('#pubCond').value,place:$('#pubPlace').value,
-   desc:$('#pubDesc').value.trim(),params:params,images:images};};
- const autosave=()=>{db.draft=collect();save();$('#draftHint').textContent='草稿已自动保存 '+new Date().toLocaleTimeString();};
+   desc:$('#pubDesc').value.trim(),params:params,images:images,bargain:bargain,swap:swap};};
+ /* V2.7 四区状态胶囊/已填态/标签与面交点选中/折扣提示，随字段实时刷新 */
+ function refreshPubState(){
+  const st=(id,txt,done)=>{const el=$('#'+id);if(el){el.textContent=txt;el.classList.toggle('done',!!done);}};
+  st('pubSt1',images.length?'封面已就绪 · '+images.length+'/9':'未选图 · 还可加 9 张',images.length>0);
+  const title=$('#pubTitle').value.trim();
+  st('pubSt2',title?'已填写':'待填写',!!title);
+  const price=$('#pubPrice').value,orig=+$('#pubOrig').value||0;
+  st('pubSt3',type==='free'?'免费赠送':(price!==''&&+price>=0?'已定价':'待定价'),type==='free'||price!=='');
+  const desc=$('#pubDesc').value;
+  st('pubSt4',desc.trim()?'已填写':'选填',!!desc.trim());
+  ['pubTitle','pubPrice','pubOrig','pubDesc'].forEach(id=>{const el=$('#'+id);el.classList.toggle('is-filled',String(el.value).trim()!=='');});
+  $$('#pubParams [data-param]').forEach(i=>i.classList.toggle('is-filled',i.value.trim()!==''));
+  $$('#sheet [data-desc-tag]').forEach(b=>{const on=desc.indexOf(b.dataset.descTag)>=0;
+   b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  const place=$('#pubPlace').value;
+  $$('#sheet [data-meet]').forEach(b=>{const on=b.dataset.meet===place;
+   b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  $$('#sheet [data-pub-flag]').forEach(b=>{const on=b.dataset.pubFlag==='bargain'?bargain:swap;
+   b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  const hint=$('#pubPriceHint');
+  if(hint)hint.textContent=(orig>0&&+price>0&&+price<orig)?'约为原价的 '+(Math.round(+price/orig*100)/10)+' 折':'';}
+ const autosave=()=>{refreshPubState();db.draft=collect();save();$('#draftHint').textContent='草稿已自动保存 '+new Date().toLocaleTimeString();};
  ['pubTitle','pubPrice','pubOrig','pubDesc'].forEach(id=>$('#'+id).addEventListener('input',autosave));
- $('#pubCat').onchange=e=>{$('#pubParams').innerHTML=paramHtml(e.target.value);autosave();};
+ const bindParams=()=>$$('#pubParams [data-param]').forEach(i=>i.addEventListener('input',autosave));
+ bindParams();
+ $('#pubCat').onchange=e=>{$('#pubParams').innerHTML=paramHtml(e.target.value);bindParams();autosave();};
+ $('#pubCond').onchange=autosave;$('#pubPlace').onchange=autosave;
+ $$('#sheet [data-pub-flag]').forEach(b=>b.onclick=()=>{buzz(10);
+  if(b.dataset.pubFlag==='bargain')bargain=!bargain;else swap=!swap;autosave();});
+ $$('#sheet [data-desc-tag]').forEach(b=>b.onclick=()=>{buzz(10);const ta=$('#pubDesc'),t=b.dataset.descTag;
+  ta.value=ta.value.indexOf(t)>=0?ta.value.replace(t,'').replace(/^[，、\s]+|[，、\s]+$/g,'').replace(/，{2,}/g,'，')
+   :(ta.value.trim()?ta.value.replace(/[，、\s]+$/,'')+'，'+t:t);autosave();});
+ $$('#sheet [data-meet]').forEach(b=>b.onclick=()=>{buzz(10);$('#pubPlace').value=b.dataset.meet;autosave();});
  function drawImgs(){const strip=$('#imgStrip');
   strip.innerHTML=images.map((src,i)=>'<div class="img-thumb'+(i===coverIdx?' is-cover':'')+'" data-img="'+i+'" draggable="true">'
    +'<img src="'+src+'" alt="商品图'+(i+1)+'"><button class="img-del" data-del="'+i+'" aria-label="删除图片">×</button>'
@@ -1216,8 +1265,9 @@ function openPublishForm(type,prefill){
    let sx=null;el.addEventListener('pointerdown',e=>{sx=e.clientX;});
    el.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
     const i=+el.dataset.img;const j=dx>40?Math.min(images.length-1,i+1):dx<-40?Math.max(0,i-1):i;
-    if(j!==i){const m=images.splice(i,1)[0];images.splice(j,0,m);drawImgs();autosave();toast('图片已排序');}});});}
- drawImgs();
+    if(j!==i){const m=images.splice(i,1)[0];images.splice(j,0,m);drawImgs();autosave();toast('图片已排序');}});});
+  refreshPubState();}
+ drawImgs();refreshPubState();
  $$('#sheet [data-pub-mode]').forEach(b=>b.onclick=()=>{const k=b.dataset.pubMode;if(k===type)return;buzz(10);
   const d=collect();/* 模式切换保留已填标题等，入口不丢：闲置/免费赠送/毕业清仓/求购 */
   if(k==='want')openWantForm({title:d.title,cat:d.cat});
@@ -1243,17 +1293,17 @@ function openPublishForm(type,prefill){
   $('#backEdit').onclick=()=>openPublishForm(type,d);};
  $('#pubSubmit').onclick=e=>{if(submitting)return;const d=collect();const err=validate(d);
   if(err){shake($('#pubTitle'));toast(err);return;}
-  submitting=true;const btn=e.currentTarget;const old=btn.innerHTML;
+  submitting=true;const btn=e.currentTarget;const old=btn.innerHTML;const bar=$('#pubBottomBar');if(bar)bar.classList.add('is-submitting');
   btn.disabled=true;btn.innerHTML='发布中…';
   setTimeout(()=>{const np={id:Date.now(),title:d.title,price:type==='free'?0:+d.price||0,
     orig:+d.orig||0,cond:d.cond,cat:d.cat,place:d.place,cover:'box',icon:'box',
-    tags:(type==='free'||+d.price===0)?['free']:[],seller:db.user.name,school:'嘉兴南湖学院',
+    tags:((type==='free'||+d.price===0)?['free']:[]).concat(d.bargain?['bargain']:[],d.swap?['swap']:[]),bargain:!!d.bargain,swap:!!d.swap,seller:db.user.name,school:'嘉兴南湖学院',
     campus:'主校区',status:'on_sale',fav:0,views:1,createdAt:new Date().toISOString(),
     h:150,drop:false,days:0,images:images.length?[images[coverIdx]].concat(images.filter((_,i)=>i!==coverIdx)):[],
     params:d.params,desc:d.desc};
    api.publishProduct(np);db.draft=null;save();
    matchWantsForProduct(np);
-   successBtn(btn,'发布成功',()=>{submitting=false;
+   successBtn(btn,'发布成功',()=>{submitting=false;if(bar)bar.classList.remove('is-submitting');
     openSheet('<h3>发布成功（演示）</h3><p class="demo-hint">已上架到首页瀑布流，刷新不丢。</p>'
      +'<button class="primary wide" id="pubView">查看商品</button>'
      +'<button class="ghost wide" id="pubAgain">继续发布</button>'

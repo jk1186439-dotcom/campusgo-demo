@@ -105,5 +105,8 @@ t('双列网格渲染无瀑布列',run(`document.querySelector('#grid').innerHTM
 t('无四项发布菜单函数',run(`typeof openPublishMenu==='undefined'`));
 run(`openPublishForm('idle');`);
 t('发布表单模式行四入口',run(`document.querySelector('#sheetBody').innerHTML.includes('pub-modes')&&document.querySelector('#sheetBody').innerHTML.includes('免费赠送')&&document.querySelector('#sheetBody').innerHTML.includes('毕业清仓')&&document.querySelector('#sheetBody').innerHTML.includes('求购')`));
+t('V2.7发布四区与底部栏渲染',run(`(()=>{const h=document.querySelector('#sheetBody').innerHTML;return h.includes('pub-sec')&&h.includes('pubSt1')&&h.includes('出售价格')&&h.includes('可议价')&&h.includes('pub-bottom-bar')&&h.includes('data-desc-tag')&&h.includes('data-meet')})()`));
+run(`openPublishForm('free');`);
+t('V2.7免费赠送四区保留价格禁用',run(`document.querySelector('#sheetBody').innerHTML.includes('免费赠送')&&document.querySelector('#sheetBody').innerHTML.includes('pubSt3')`));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);
