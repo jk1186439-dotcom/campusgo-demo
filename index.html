@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>校易集 CampusGo V2.7 · 商业级移动端</title>
+<title>校易集 CampusGo V2.8 · 商业级移动端</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F8FF">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#07142e">
 <script>/* 首帧主题：新用户默认浅色；旧 dark 一次性迁移 light；迁移后尊重已保存的深色/浅色/跟随系统，避免闪烁 */
@@ -26,7 +26,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="校易集">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=2.7">
+<link rel="stylesheet" href="style.css?v=2.8">
 </head>
 <body>
 <div id="aurora" aria-hidden="true"><i></i><i></i><i></i><div id="stars"></div></div>
@@ -39,7 +39,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 </div>
 
 <header id="topbar">
-  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.7</small></div><button id="schoolBtn" class="glass-chip school-pill" aria-label="切换学校"><span class="school-full">嘉兴南湖学院</span><span class="school-short">南湖学院</span><span aria-hidden="true"> ▾</span></button></div>
+  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.8</small></div><button id="schoolBtn" class="glass-chip school-pill" aria-label="切换学校"><span class="school-full">嘉兴南湖学院</span><span class="school-short">南湖学院</span><span aria-hidden="true"> ▾</span></button></div>
   <button id="bellBtn" class="avatar-btn bell-btn" aria-label="通知">🔔<i class="dot bell-dot" id="bellBadge" hidden></i></button>
   <button id="loginBtn" class="avatar-btn" aria-label="登录 / 我的">客</button>
 </header>
@@ -128,6 +128,18 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
       <div class="seg" id="themeSeg"><button data-v="light">浅色清新</button><button data-v="dark">深色科技</button><button data-v="auto">跟随系统</button></div>
       <div class="seg" id="motionSeg"><button data-v="max">极致</button><button data-v="std">均衡</button><button data-v="eco">省电</button><button data-v="reduce">简洁</button></div>
       <div class="set-row"><span>动画强度</span><div class="seg seg-sm" id="intensitySeg"><button data-v="soft">柔和</button><button data-v="std">标准</button><button data-v="strong">强</button></div></div>
+      <div class="set-row fx-head"><span>翻页动效</span><button class="fx-try" id="fxTryHome">去首页试 ›</button></div>
+      <p class="demo-hint fx-hint">首页切换分类 / 频道，或在商品区左右滑，网格按所选动效翻页。</p>
+      <div class="fx-grid" id="pageFxSeg" role="radiogroup" aria-label="翻页动效"></div>
+      <div class="fx-preview" aria-hidden="true">
+        <div class="fx-pv-stage" id="fxPreviewStage"><div class="fx-pv-grid">
+          <div class="card fx-pv-card"><div class="thumb"></div><div class="body"><i></i><i class="short"></i></div></div>
+          <div class="card fx-pv-card"><div class="thumb"></div><div class="body"><i></i><i class="short"></i></div></div>
+          <div class="card fx-pv-card"><div class="thumb"></div><div class="body"><i></i><i class="short"></i></div></div>
+          <div class="card fx-pv-card"><div class="thumb"></div><div class="body"><i></i><i class="short"></i></div></div>
+        </div></div>
+        <p class="fx-preview-label" id="fxPreviewLabel">预览</p>
+      </div>
       <div class="set-row"><span>轻震反馈</span><button class="switch" id="vibrateToggle" role="switch" aria-checked="true" aria-label="轻震反馈开关"><i></i></button></div>
       <div class="set-row"><span>动画速度</span><div class="seg seg-sm" id="speedSeg"><button data-v="0.8">慢</button><button data-v="1">标准</button><button data-v="1.3">快</button></div></div>
       <button class="ghost wide" id="clearCache">清理缓存（保留收藏与设置）</button>
@@ -135,7 +147,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
       <button class="ghost wide" id="replaySplash">重播启动动画</button>
       <button class="ghost wide" id="resetData">重置演示数据</button>
     </div>
-    <p class="version">CampusGo V2.7 · 演示数据存本机浏览器 · 不接入支付</p>
+    <p class="version">CampusGo V2.8 · 演示数据存本机浏览器 · 不接入支付</p>
   </section>
 </main>
 
@@ -169,6 +181,6 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 <div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="flyHeart" hidden aria-hidden="true">♥</div>
 
-<script src="app.js?v=2.7"></script>
+<script src="app.js?v=2.8"></script>
 </body>
 </html>

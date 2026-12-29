@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.7（同步小程序阶段③发布页四区优化：四区区头/状态胶囊/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中，演示数据） — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V2.8（翻页动效8种可切换；V2.7 同步小程序阶段③发布页四区优化：四区区头/状态胶囊/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、
@@ -96,6 +96,20 @@ const SEED=[
 const SELLERS=['校易集管理员','小林同学','阿哲','一颗橙子','大卫','Emma'];
 const CATS=['全部','数码产品','教材书籍','生活用品','运动器材','游戏设备','服装','其他'];
 const CHANNELS=['推荐','最新','同校区','今日降价'];/* V2.3 全部子频道；清仓/免费为内部频道，经发布表单模式行/搜索/我的进入 */
+/* V2.8 翻页动效 8 种：key 存 db.settings.pageFx，旧存档无字段默认 slide */
+const PAGE_FX=[['slide','跟手滑动','整幅横移，像翻一页'],['cube','3D立方体旋转','绕竖轴转入，立体翻面'],
+ ['stack','卡片堆叠层叠','卡片从牌堆里层层展开'],['elastic','弹性回弹','滑入后轻轻弹一下'],
+ ['fade','淡入位移','小位移淡入，最克制'],['parallax','视差滚动','图片与文字错速移动'],
+ ['zoom','缩放景深','由远及近放大浮现'],['fan','扇形展开','卡片如扇面依次展开']];
+const pageFx=()=>PAGE_FX.some(f=>f[0]===db.settings.pageFx)?db.settings.pageFx:'slide';
+/* dir>0 切到右侧分类/频道：新内容从右入；dir<0 从左入。重复触发先摘类+重排再加，可打断重置 */
+function playPageFx(el,dir){if(!el||!el.classList)return;
+ const reduce=db.settings.motion==='reduce'||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+ const fx=reduce?'fade':pageFx();/* 减少动态时降级淡入位移 */
+ el.classList.remove('fx-run','fx-from-r','fx-from-l',...PAGE_FX.map(f=>'fx-anim-'+f[0]));
+ void el.offsetWidth;
+ el.classList.add('fx-run','fx-anim-'+fx,dir<0?'fx-from-l':'fx-from-r');
+ clearTimeout(el._fxT);el._fxT=setTimeout(()=>el.classList.remove('fx-run','fx-anim-'+fx,'fx-from-r','fx-from-l'),580);}
 const ALIAS={'高数':'高等数学','线代':'线性代数','单车':'自行车','耳麦':'耳机','充电头':'充电宝',
  '电脑':'显示器 键盘','手机':'iPad Apple','课本':'教材','书':'教材书籍','宿舍':'生活用品 台灯 收纳',
  '出行':'自行车 电动车 头盔','健身':'哑铃 瑜伽垫 篮球','游戏机':'Switch PS5 Xbox','包':'双肩包',
@@ -107,7 +121,7 @@ function seedDb(){return{user:null,favs:[],orders:[],chats:{},wants:[
  {id:1,title:'求购高等数学同济第七版',budget:'30 以内',who:'一颗橙子',school:'嘉兴南湖学院'},
  {id:2,title:'求一辆二手自行车代步',budget:'300 以内',who:'Emma',school:'嘉兴南湖学院'},
  {id:3,title:'求 Switch 健身环',budget:'200 以内',who:'大卫',school:'嘉兴学院'}],
- reservedIds:[],myProducts:[],settings:{theme:'light',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},themeLightDefaultMigrated:true,seenSplash:false,channel:'推荐',cat:'全部'};}
+ reservedIds:[],myProducts:[],settings:{theme:'light',pageFx:'slide',motion:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'reduce':'std'},themeLightDefaultMigrated:true,seenSplash:false,channel:'推荐',cat:'全部'};}
 /* storage 接口封装：迁移小程序时替换为 wx.getStorageSync/setStorageSync，业务代码不直连 localStorage */
 const storage={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},
@@ -119,6 +133,7 @@ if(!db.chats||typeof db.chats!=='object')db.chats={};
 db.orders.forEach(o=>{if(o.product_id==null){o.product_id=o.id;o.id='legacy-'+o.product_id;}
  if(!o.status)o.status=String(o.state||'').includes('已预订')?'confirmed':'pending';});
 db.settings=(db.settings&&typeof db.settings==='object')?db.settings:{};
+if(!PAGE_FX.some(f=>f[0]===db.settings.pageFx))db.settings.pageFx='slide';/* V2.8 旧存档无 pageFx 默认跟手滑动 */
 if(!CHANNELS.includes(db.channel))db.channel='推荐';/* 旧频道（清仓/免费/捡漏/随便逛逛）迁移回推荐，功能入口保留在发布表单模式行与搜索 */
 /* 默认浅色：旧 dark 一次性迁移 light；迁移后尊重用户保存的深色/浅色/跟随系统 */
 if(!db.themeLightDefaultMigrated){
@@ -217,20 +232,21 @@ function renderCats(){if(!subInit){subChip=deriveSub();subInit=true;}
  const act=box.querySelector('button.active');
  if(act&&act.scrollIntoView)act.scrollIntoView({block:'nearest',inline:'center',behavior:db.settings.motion==='reduce'?'auto':'smooth'});
  renderSubChips();}
-function setCat(c){if(!CATS.includes(c))c='全部';db.cat=c;buzz(10);
+function setCat(c){if(!CATS.includes(c))c='全部';const dir=CATS.indexOf(c)>=CATS.indexOf(db.cat)?1:-1,changed=c!==db.cat;db.cat=c;buzz(10);
  if(!CHANNELS.includes(db.channel))db.channel='推荐';/* 点分类退出内部清仓/免费频道 */
- subChip=deriveSub();save();renderCats();renderActiveFilters();render();}
+ subChip=deriveSub();save();renderCats();renderActiveFilters();render();if(changed)playPageFx($('#grid'),dir);}
 function renderSubChips(){const box=$('#subChips');if(!box)return;
  const chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'];
  box.innerHTML='<span class="sub-indicator" aria-hidden="true"></span>'+chips.map(c=>
   '<button data-sub="'+c+'" aria-pressed="'+(subChip===c)+'" class="'+(subChip===c?'active':'')+'">'+c+'</button>').join('');
  box.onclick=e=>{const b=e.target.closest('[data-sub]');if(b)onSubChip(b.dataset.sub);};
  requestAnimationFrame(moveIndicator);}
-function onSubChip(chip){buzz(10);
+function onSubChip(chip){buzz(10);const _chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'];
+ const dir=_chips.indexOf(chip)>=_chips.indexOf(subChip)?1:-1,changed=chip!==subChip;
  if(CHANNELS.includes(chip))db.channel=chip;/* 推荐/最新/同校区/今日降价同步持久化频道 */
  if(isKeywordChip(chip)){searchQ='';const inp=$('#search');if(inp)inp.value='';
   const cs=$('#clearSearch');if(cs)cs.hidden=true;}/* 关键词 chip 与搜索框互斥 */
- subChip=chip;save();renderSubChips();renderActiveFilters();render();}
+ subChip=chip;save();renderSubChips();renderActiveFilters();render();if(changed)playPageFx($('#grid'),dir);}
 let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.target.value.trim();
  $('#clearSearch').hidden=!v;
  deb=setTimeout(()=>{searchQ=v;if(v)clearKeywordChip();render();},220);});
@@ -284,9 +300,9 @@ function moveIndicator(){const box=$('#subChips');if(!box)return;
  if(!b){ind.style.opacity='0';return;}ind.style.opacity='1';
  ind.style.width='22px';ind.style.left=(b.offsetLeft+(b.offsetWidth-22)/2)+'px';/* V2.6 小程序指示条固定44rpx居中 */
  if(b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'center',behavior:db.settings.motion==='reduce'?'auto':'smooth'});}
-function setChannel(c){db.channel=c;save();
+function setChannel(c){const dir=CHANNELS.indexOf(c)>=CHANNELS.indexOf(db.channel)?1:-1,changed=c!==db.channel;db.channel=c;save();
  subChip=CHANNELS.includes(c)?deriveSub():null;renderSubChips();
- if(c==='随便逛逛'){openSwipe();return;} renderActiveFilters(); render();}
+ if(c==='随便逛逛'){openSwipe();return;} renderActiveFilters(); render();if(changed)playPageFx($('#grid'),dir);}
 
 function filtered(){
  let list=products.slice();
@@ -352,7 +368,7 @@ function renderInner(keep){
   card.addEventListener('pointermove',cardMove);
   const cardEnd=()=>{cardR=null;card.classList.remove('touching');card.style.transform='';};
   card.addEventListener('pointerleave',cardEnd);card.addEventListener('pointerup',cardEnd);card.addEventListener('pointercancel',cardEnd);
-  card.addEventListener('click',e=>{const f=e.target.closest('[data-fav]');
+  card.addEventListener('click',e=>{if(Date.now()-(window.__fxSwipeAt||0)<350)return;/* V2.8 左右滑切频道后防误开详情 */const f=e.target.closest('[data-fav]');
    if(f){e.stopPropagation();toggleFav(+f.dataset.fav,f);return;}
    openDetail(+card.dataset.id,card);});
   card.addEventListener('keydown',e=>{if(e.target.closest('[data-fav]'))return;
@@ -618,11 +634,15 @@ $('#themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.theme=b.dataset.v;save();applySettings();renderMe();};
 $('#motionSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.motion=b.dataset.v;db.motionTouched=true;save();applySettings();renderMe();toast('动效等级已切换');};
-function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.settings.vibrate!==false;vt.classList.toggle('on',on);vt.setAttribute('aria-checked',on);}const sp=String(db.settings.speed||1);$$('#speedSeg button').forEach(b=>{const on=b.dataset.v===sp;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});document.documentElement.style.setProperty('--speed',sp);}
+function renderSettingsExtra(){const vt=$('#vibrateToggle');if(vt){const on=db.settings.vibrate!==false;vt.classList.toggle('on',on);vt.setAttribute('aria-checked',on);}const sp=String(db.settings.speed||1);$$('#speedSeg button').forEach(b=>{const on=b.dataset.v===sp;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});document.documentElement.style.setProperty('--speed',sp);renderPageFx();}
+/* V2.8 翻页动效设置：8 种全列，名称+说明，选中蓝边+勾；点选即保存+预览播放 */
+function renderPageFx(){const box=$('#pageFxSeg');if(!box)return;const cur=pageFx();
+ box.innerHTML=PAGE_FX.map(f=>'<button class="fx-opt'+(f[0]===cur?' active':'')+'" data-fx="'+f[0]+'" role="radio" aria-checked="'+(f[0]===cur)+'"><b>'+f[1]+'</b><small>'+f[2]+'</small></button>').join('');
+ const lb=$('#fxPreviewLabel');if(lb)lb.textContent='预览 · '+(PAGE_FX.find(f=>f[0]===cur)||PAGE_FX[0])[1];}
 $('#vibrateToggle').onclick=()=>{db.settings.vibrate=db.settings.vibrate===false;save();renderSettingsExtra();buzz(12);toast(db.settings.vibrate?'轻震已开启':'轻震已关闭');};
 $('#speedSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.speed=+b.dataset.v;save();renderSettingsExtra();toast('动画速度已切换');};
 $('#clearCache').onclick=()=>{db.chats={};save();renderChats();toast('缓存已清理，收藏与设置保留');};
-$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.7 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
+$('#licenseBtn').onclick=()=>openSheet('<h3>版本与许可证</h3><p class="demo-hint">CampusGo V2.8 · 虚构演示数据 · 不接入真实支付/短信。动效参考 MotionLab（同源改写）；小程序迁移参考 TDesign Miniprogram、微信官方 miniprogram-demo、awesome-skyline，许可证迁移前需复核（见 MIGRATION.md）。</p>');
 $('#retryBtn').onclick=()=>{$('#errorState').hidden=true;showSkeleton();setTimeout(render,420);};
 $('#replaySplash').onclick=()=>{db.seenSplash=false;save();location.reload();};
 $('#resetData').onclick=()=>{storage.remove(KEY);location.reload();};
@@ -810,6 +830,7 @@ function ensureDb(){
  db.feedbacks=Array.isArray(db.feedbacks)?db.feedbacks:[];
  db.draft=db.draft||null;db.clearance=db.clearance||null;
  db.settings.intensity=db.settings.intensity||'std';
+ if(!PAGE_FX.some(f=>f[0]===db.settings.pageFx))db.settings.pageFx='slide';
  db.wants.forEach(w=>{w.status=w.status||'open';w.cat=w.cat||'全部';w.campus=w.campus||'主校区';
   if(w.budgetNum==null){const m=String(w.budget||'').match(/\d+/);w.budgetNum=m?+m[0]:0;}
   w.expiresAt=w.expiresAt||new Date(Date.now()+7*864e5).toISOString();});
@@ -1752,6 +1773,22 @@ $('#identitySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  toast('已切换为'+(db.identity==='seller'?'卖家 · 阿哲':'买家 · 小林同学')+'（演示账号）');};
 $('#intensitySeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  db.settings.intensity=b.dataset.v;save();renderMe();toast('动画强度已切换');};
+/* V2.8 翻页动效点选：保存+选中态刷新+即时预览+toast */
+$('#pageFxSeg').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;
+ db.settings.pageFx=b.dataset.fx;save();buzz(10);renderPageFx();playPageFx($('#fxPreviewStage'),1);
+ toast('翻页动效已切换为「'+(PAGE_FX.find(f=>f[0]===b.dataset.fx)||[])[1]+'」');};
+$('#fxTryHome').onclick=()=>{setPage('home');playPageFx($('#grid'),1);toast('切换分类 / 频道，或左右滑商品区试试');};
+/* V2.8 首页商品区左右滑切子频道：水平位移明显大于纵向才触发，不干扰纵向滚动/下拉刷新 */
+(function(){const grid=$('#grid');if(!grid||!grid.addEventListener)return;let sx=null,sy=0,st=0;
+ grid.addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return;}
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();},{passive:true});
+ grid.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches&&e.changedTouches[0];const x0=sx;sx=null;
+  if(!t||document.body.classList.contains('detail-open'))return;
+  const dx=t.clientX-x0,dy=t.clientY-sy;
+  if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.6||Date.now()-st>700)return;/* 横向不占优=纵向滚动，放行 */
+  const chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'],i=chips.indexOf(subChip);
+  const next=chips[i+(dx<0?1:-1)];if(!next)return;/* 左滑去右侧频道，右滑回左侧；到头不循环 */
+  window.__fxSwipeAt=Date.now();onSubChip(next);},{passive:true});})();
 /* ---------- 搜索面板：只显示搜索历史（同步小程序，无热门搜索） ---------- */
 function renderSearchPanel(){ensureDb();const panel=$('#searchPanel');if(!panel)return;
  const hist=db.searchHistory.slice(0,8);

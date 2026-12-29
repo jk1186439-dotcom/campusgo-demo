@@ -327,3 +327,14 @@ https://jk1186439-dotcom.github.io/campusgo-demo/ 。本次同步小程序 13:38
 - 本地 http：/、index.html、style.css?v=2.7、app.js?v=2.7、manifest.json、favicon.svg 均 200，首页含 V2.7。
 - 未做：无真机/无头浏览器截图，320/375/430 视觉、键盘遮挡、安全区实机未验证，待手机复核。
 - 恢复方法：git revert 本次 commit。
+
+## V2.8（2026-12-29）翻页动效 8 种可切换
+演示站新增（不碰小程序文件）：设置「外观与动效」新增「翻页动效」，8 种全列（名称+一句说明，蓝边选中+✓，热区≥58px，深色适配），点选即保存 db.settings.pageFx（localStorage 键 campusgo_demo_v2 不变，旧存档无字段默认 slide，非法值回退 slide）+ toast + 即时小预览（4 张迷你卡按所选动效播放一次）；另有「去首页试 ›」跳首页并播放。
+- 8 种 key 与实现（CSS 类 .fx-anim-* + keyframes，transform/opacity，220–350ms，时长随动画速度设置缩放，重复触发摘类重排可打断）：slide 跟手滑动（整幅横移）/ cube 3D立方体旋转（perspective+rotateY）/ stack 卡片堆叠层叠（逐卡 scale+translate+rotate 错峰）/ elastic 弹性回弹（cubic-bezier(.34,1.56,.64,1) 过冲）/ fade 淡入位移（小位移+opacity）/ parallax 视差滚动（容器/图片/文字三速错位）/ zoom 缩放景深（scale+opacity）/ fan 扇形展开（rotate+transform-origin:50% 125%，奇偶反向）。
+- 首页真实应用：分类切换（setCat）、子频道切换（onSubChip）、频道切换（setChannel）后商品网格按所选动效播放；方向感知（索引比较，切右侧从右入 fx-from-r、切左侧从左入 fx-from-l，--fx-sign 驱动位移/旋转方向）。新增商品区左右滑切子频道（水平位移≥56px 且 >1.6×纵向、700ms 内才触发，不干扰纵向滚动/下拉刷新，到头不循环，滑后 350ms 防误开详情）。
+- 降级：动效等级「简洁」(reduce) 或 prefers-reduced-motion 时统一降级 fade；CSS 媒体查询再压时长。翻页期间抑制卡片入场错峰避免叠动画。
+- 版本 V2.8（title/品牌/页脚/许可证/README/manifest/style.css?v=2.8/app.js?v=2.8 防缓存）。
+### 自检（实际运行）
+- node --check app.js 通过；tests/selfcheck.js 97/97；tests/logic-test.js 70/70（新增 32 项：8 种逐种切换持久化+网格 fx 类+预览触发+选中态、旧数据无 pageFx 默认 slide、非法回退、分类/频道方向感知、减少动态降级、左右滑切频道/纵向不触发/到头不循环；logic 桩 classList 改真实 Set 并记录事件处理器）。
+- 本地 http 检查见 commit 前记录；未做：真机手感/320·375·430 视觉未验证，待手机复核。
+- 恢复方法：git revert 本次 commit。

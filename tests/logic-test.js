@@ -1,7 +1,7 @@
 // CampusGo V2.3 逻辑测试：Node DOM 桩真实运行 app.js，测别名/筛选/状态机/匹配/角标/游客数据
 const fs=require('fs'),vm=require('vm');
-function makeEl(){const el={children:[],dataset:{},style:{setProperty(){},removeProperty(){}},classList:{add(){},remove(){},toggle(){},contains:()=>false},
- setAttribute(){},getAttribute:()=>null,removeAttribute(){},addEventListener(){},appendChild(c){return c},
+function makeEl(){const _cls=new Set();const el={children:[],dataset:{},_ev:{},style:{setProperty(){},removeProperty(){}},classList:{add:(...c)=>c.forEach(x=>_cls.add(x)),remove:(...c)=>c.forEach(x=>_cls.delete(x)),toggle:(c,on)=>{const v=on===undefined?!_cls.has(c):!!on;v?_cls.add(c):_cls.delete(c);return v;},contains:c=>_cls.has(c)},
+ setAttribute(){},getAttribute:()=>null,removeAttribute(){},addEventListener(t,f){el._ev[t]=f;},appendChild(c){return c},
  querySelector:()=>makeEl(),querySelectorAll:()=>[],closest:()=>null,focus(){},blur(){},click(){},
  getBoundingClientRect:()=>({left:0,top:0,width:100,height:100,right:100,bottom:100}),
  scrollIntoView(){},animate:()=>({}),setPointerCapture(){},remove(){},insertAdjacentHTML(){},
@@ -108,5 +108,53 @@ t('发布表单模式行四入口',run(`document.querySelector('#sheetBody').inn
 t('V2.7发布四区与底部栏渲染',run(`(()=>{const h=document.querySelector('#sheetBody').innerHTML;return h.includes('pub-sec')&&h.includes('pubSt1')&&h.includes('出售价格')&&h.includes('可议价')&&h.includes('pub-bottom-bar')&&h.includes('data-desc-tag')&&h.includes('data-meet')})()`));
 run(`openPublishForm('free');`);
 t('V2.7免费赠送四区保留价格禁用',run(`document.querySelector('#sheetBody').innerHTML.includes('免费赠送')&&document.querySelector('#sheetBody').innerHTML.includes('pubSt3')`));
+
+/* ===== V2.8 翻页动效 8 种逐种切换 ===== */
+t('V2.8 PAGE_FX 8种key齐全',run(`PAGE_FX.length===8&&PAGE_FX.map(f=>f[0]).join()==='slide,cube,stack,elastic,fade,parallax,zoom,fan'&&PAGE_FX.every(f=>f[1]&&f[2])`));
+t('V2.8 seed默认slide',run(`seedDb().settings.pageFx==='slide'`));
+run(`delete db.settings.pageFx;`);
+t('V2.8旧数据无pageFx默认slide',run(`pageFx()==='slide'`));
+run(`ensureDb();`);
+t('V2.8旧数据ensureDb归一化slide',run(`db.settings.pageFx==='slide'`));
+run(`db.settings.pageFx='不存在的动效';`);
+t('V2.8非法pageFx回退slide',run(`pageFx()==='slide'&&(()=>{ensureDb();return db.settings.pageFx==='slide'})()`));
+['slide','cube','stack','elastic','fade','parallax','zoom','fan'].forEach(k=>{
+  run(`db.settings.motion='std';db.settings.pageFx='${k}';save();renderPageFx();playPageFx(document.querySelector('#grid'),1);playPageFx(document.querySelector('#fxPreviewStage'),1);`);
+  t('V2.8切换持久化+网格fx类 '+k,run(`JSON.parse(localStorage.getItem('campusgo_demo_v2')).settings.pageFx==='${k}'&&document.querySelector('#grid').classList.contains('fx-anim-${k}')&&document.querySelector('#grid').classList.contains('fx-run')`));
+  t('V2.8预览触发+选项选中态 '+k,run(`document.querySelector('#fxPreviewStage').classList.contains('fx-anim-${k}')&&document.querySelector('#pageFxSeg').innerHTML.includes('data-fx="${k}"')&&document.querySelector('#pageFxSeg').innerHTML.includes('fx-opt active" data-fx="${k}"')`));
+});
+t('V2.8设置8选项全列名称说明',run(`(()=>{const h=document.querySelector('#pageFxSeg').innerHTML;return PAGE_FX.every(f=>h.includes('data-fx="'+f[0]+'"')&&h.includes(f[1])&&h.includes(f[2]))})()`));
+// 点选处理器：保存+预览+选中态
+run(`document.querySelector('#pageFxSeg').onclick({target:{closest:()=>({dataset:{fx:'fan'}})}});`);
+t('V2.8点选fan保存+预览播放',run(`db.settings.pageFx==='fan'&&JSON.parse(localStorage.getItem('campusgo_demo_v2')).settings.pageFx==='fan'&&document.querySelector('#fxPreviewStage').classList.contains('fx-anim-fan')`));
+// 方向感知：分类/频道索引比较
+run(`db.settings.pageFx='cube';setCat('全部');onSubChip('推荐');setCat('数码产品');`);
+t('V2.8切右侧分类从右入',run(`document.querySelector('#grid').classList.contains('fx-anim-cube')&&document.querySelector('#grid').classList.contains('fx-from-r')`));
+run(`setCat('全部');`);
+t('V2.8切左侧分类从左入',run(`document.querySelector('#grid').classList.contains('fx-from-l')`));
+run(`onSubChip('今日降价');`);
+t('V2.8切右侧频道从右入',run(`subChip==='今日降价'&&document.querySelector('#grid').classList.contains('fx-from-r')`));
+run(`onSubChip('推荐');`);
+t('V2.8切左侧频道从左入',run(`subChip==='推荐'&&document.querySelector('#grid').classList.contains('fx-from-l')`));
+// 减少动态降级淡入
+run(`db.settings.motion='reduce';db.settings.pageFx='cube';playPageFx(document.querySelector('#grid'),1);`);
+t('V2.8减少动态降级fade',run(`document.querySelector('#grid').classList.contains('fx-anim-fade')&&!document.querySelector('#grid').classList.contains('fx-anim-cube')`));
+run(`db.settings.motion='std';`);
+// 左右滑切频道：横向占优触发，纵向不触发，到头不循环
+run(`setCat('全部');onSubChip('推荐');`);
+const gridEl=sandbox.document.querySelector('#grid');
+gridEl._ev.touchstart({touches:[{clientX:300,clientY:400}]});
+gridEl._ev.touchend({changedTouches:[{clientX:200,clientY:412}]});
+t('V2.8左滑切下一频道',run(`subChip==='最新'`));
+gridEl._ev.touchstart({touches:[{clientX:200,clientY:300}]});
+gridEl._ev.touchend({changedTouches:[{clientX:190,clientY:520}]});
+t('V2.8纵向滑动不切频道',run(`subChip==='最新'`));
+gridEl._ev.touchstart({touches:[{clientX:100,clientY:400}]});
+gridEl._ev.touchend({changedTouches:[{clientX:210,clientY:405}]});
+t('V2.8右滑回上一频道',run(`subChip==='推荐'`));
+gridEl._ev.touchstart({touches:[{clientX:100,clientY:400}]});
+gridEl._ev.touchend({changedTouches:[{clientX:220,clientY:405}]});
+t('V2.8首频道右滑到头不循环',run(`subChip==='推荐'`));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);

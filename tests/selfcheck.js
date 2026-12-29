@@ -33,7 +33,7 @@ console.log(`\nbase: ${pass} passed, ${fail} failed`);
 
 /* ===== V2.3 同步小程序 17:07 版断言（原 V2.2 扩展断言更新） ===== */
 const t2=(name,cond)=>{cond?pass++:fail++;console.log((cond?'PASS ':'FAIL ')+name);};
-t2('V2.7版本标识',html.includes('V2.7')&&js.includes('V2.7')&&html.includes('style.css?v=2.7')&&html.includes('app.js?v=2.7'));
+t2('V2.8版本标识',html.includes('V2.8')&&js.includes('V2.8')&&html.includes('style.css?v=2.8')&&html.includes('app.js?v=2.8'));
 t2('V2.6发布页返回键',js.includes('id="pubBack"')&&js.includes("closest('#pubBack')")&&css.includes('.pub-back{'));
 t2('V2.4头部搜索订阅铃铛',html.includes('placeholder="搜索商品"')&&html.includes('id="searchBtn"')&&html.includes('id="subscribeKw"')&&html.includes('id="bellBtn"')&&js.includes('db.subscriptions'));
 t2('V2.4空状态文案',html.includes('没找到？带条件发求购')&&js.includes('今日暂无降价商品')&&js.includes('订阅关键词等上架'));
@@ -84,5 +84,19 @@ t2('V2.7价格橙红大字',css.includes('--cg-price:#FF5A36')&&css.includes('.p
 t2('V2.7底部降级玻璃栏安全区',css.includes('.pub-bottom-bar{position:sticky')&&css.includes('backdrop-filter:none')&&css.includes('env(safe-area-inset-bottom)')&&js.includes('is-submitting'));
 t2('V2.7聚焦已填标签面交选中',css.includes('.is-filled')&&js.includes('data-desc-tag')&&js.includes('data-meet')&&css.includes('.desc-tag.on')&&css.includes('.meet-chip.on'));
 t2('V2.7议价换物胶囊存字段',js.includes('data-pub-flag')&&js.includes('bargain:bargain,swap:swap')&&css.includes('.pub-flag.on'));
+/* ===== V2.8 翻页动效 8 种断言 ===== */
+const FXKEYS=['slide','cube','stack','elastic','fade','parallax','zoom','fan'];
+FXKEYS.forEach(k=>t2('V2.8动效key+类 '+k,js.includes("'"+k+"'")&&css.includes('.fx-anim-'+k)));
+['跟手滑动','3D立方体旋转','卡片堆叠层叠','弹性回弹','淡入位移','视差滚动','缩放景深','扇形展开'].forEach(n=>t2('V2.8动效名 '+n,js.includes(n)));
+t2('V2.8设置入口+预览+去首页试',html.includes('id="pageFxSeg"')&&html.includes('id="fxPreviewStage"')&&html.includes('id="fxTryHome"')&&html.includes('翻页动效'));
+t2('V2.8选项热区选中蓝边',css.includes('.fx-opt{')&&css.includes('min-height:58px')&&css.includes('.fx-opt.active{border-color:#1677FF'));
+t2('V2.8旧数据默认slide',js.includes("db.settings.pageFx='slide'")&&js.includes('pageFx'));
+t2('V2.8方向感知from-r/l',js.includes('fx-from-r')&&js.includes('fx-from-l')&&css.includes('--fx-sign'));
+t2('V2.8立方体perspective+扇形origin',css.includes('perspective(900px) rotateY')&&css.includes('transform-origin:50% 125%'));
+t2('V2.8视差图文字分速',css.includes('.fx-anim-parallax .card .thumb')&&css.includes('.fx-anim-parallax .card .body'));
+t2('V2.8弹性回弹曲线',css.includes('cubic-bezier(.34,1.56,.64,1)')&&css.includes('@keyframes fxElastic'));
+t2('V2.8减少动态降级淡入',js.includes("reduce?'fade':pageFx()")&&css.includes('@media(prefers-reduced-motion:reduce){.fx-run'));
+t2('V2.8左右滑切频道不扰纵滚',js.includes('Math.abs(dx)<56')&&js.includes('Math.abs(dy)*1.6')&&js.includes('__fxSwipeAt'));
+t2('V2.8点选保存预览toast',js.includes("$('#pageFxSeg').onclick")&&js.includes("playPageFx($('#fxPreviewStage'),1)")&&js.includes('翻页动效已切换为'));
 console.log(`\nfinal: ${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);
