@@ -982,3 +982,26 @@ html:not([data-theme="light"]) .chip-row button{background:var(--glass2)}
 .filter-actions{display:flex;gap:8px;margin-top:14px}
 .filter-actions button{flex:1;min-height:44px}
 .sub-indicator{height:3px}
+
+/* ===== V2.5 同步 2026-12-28 夜小程序最新截图：双列大卡片 + 凸起发布按钮 ===== */
+.goods-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.goods-grid .card{border-radius:14px}
+.goods-grid .card .thumb{height:132px;border-radius:14px 14px 0 0}
+.goods-grid .thumb-img{width:64px;height:64px}
+.goods-grid .card .body{padding:10px 11px 11px}
+.goods-grid .card h3{font-size:14px;line-height:1.4;min-height:39.2px}
+.goods-grid .price{font-size:19px;margin-top:5px}
+.goods-grid .orig,.goods-grid .meta{display:inline}
+.goods-grid .skel{border-radius:14px}
+.goods-grid .skel .sk-img{height:132px}
+@media(min-width:720px){.goods-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .goods-grid .card .thumb{height:150px}}
+@media(min-width:1100px){.goods-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#dock{overflow:visible}
+#publishBtn{color:#8A94A6!important}
+#publishBtn svg{width:24px;height:24px;padding:13px;box-sizing:content-box;border-radius:50%;
+background:#1677FF;stroke:#fff;color:#fff;transform:translateY(-16px);
+box-shadow:0 8px 20px rgba(22,119,255,.45),0 0 0 4px rgba(255,255,255,.92)}
+html:not([data-theme="light"]) #publishBtn svg{box-shadow:0 8px 20px rgba(22,119,255,.5),0 0 0 4px rgba(13,21,38,.92)}
+#publishBtn span{margin-top:-12px}
+#publishBtn:active svg{transform:translateY(-16px) scale(.92)}

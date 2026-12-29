@@ -101,7 +101,7 @@ t('点分类退出内部频道',run(`db.channel==='推荐'&&subChip==='综合'&&
 run(`setCat('全部');onSubChip('今日降价');`);
 t('今日降价chip走频道',run(`filtered().length>0&&filtered().every(p=>p.drop)`));
 run(`onSubChip('推荐');render();`);
-t('三列网格渲染无瀑布列',run(`document.querySelector('#grid').innerHTML.includes('class="card"')&&!document.querySelector('#grid').innerHTML.includes('class="col"')`));
+t('双列网格渲染无瀑布列',run(`document.querySelector('#grid').innerHTML.includes('class="card"')&&!document.querySelector('#grid').innerHTML.includes('class="col"')`));
 t('无四项发布菜单函数',run(`typeof openPublishMenu==='undefined'`));
 run(`openPublishForm('idle');`);
 t('发布表单模式行四入口',run(`document.querySelector('#sheetBody').innerHTML.includes('pub-modes')&&document.querySelector('#sheetBody').innerHTML.includes('免费赠送')&&document.querySelector('#sheetBody').innerHTML.includes('毕业清仓')&&document.querySelector('#sheetBody').innerHTML.includes('求购')`));
