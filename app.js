@@ -241,12 +241,12 @@ function renderSubChips(){const box=$('#subChips');if(!box)return;
   '<button data-sub="'+c+'" aria-pressed="'+(subChip===c)+'" class="'+(subChip===c?'active':'')+'">'+c+'</button>').join('');
  box.onclick=e=>{const b=e.target.closest('[data-sub]');if(b)onSubChip(b.dataset.sub);};
  requestAnimationFrame(moveIndicator);}
-function onSubChip(chip){buzz(10);const _chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'];
+function onSubChip(chip,opts){buzz(10);const _chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'];
  const dir=_chips.indexOf(chip)>=_chips.indexOf(subChip)?1:-1,changed=chip!==subChip;
  if(CHANNELS.includes(chip))db.channel=chip;/* 推荐/最新/同校区/今日降价同步持久化频道 */
  if(isKeywordChip(chip)){searchQ='';const inp=$('#search');if(inp)inp.value='';
   const cs=$('#clearSearch');if(cs)cs.hidden=true;}/* 关键词 chip 与搜索框互斥 */
- subChip=chip;save();renderSubChips();renderActiveFilters();render();if(changed)playPageFx($('#grid'),dir);}
+ subChip=chip;save();renderSubChips();renderActiveFilters();render();if(changed&&!(opts&&opts.swipe))playPageFx($('#grid'),dir);}
 let deb;$('#search').addEventListener('input',e=>{clearTimeout(deb);const v=e.target.value.trim();
  $('#clearSearch').hidden=!v;
  deb=setTimeout(()=>{searchQ=v;if(v)clearKeywordChip();render();},220);});
@@ -1782,16 +1782,22 @@ $('#gearBtn').onclick=()=>{const p=$('#settingsPanel');p.hidden=!p.hidden;if(!p.
 /* 底栏整条下滑隐藏/上滑回顶恢复（含发布钮） */
 (function(){let lastY=scrollY,acc=0;addEventListener('scroll',()=>{const y=scrollY,dy=y-lastY;lastY=y;acc+=dy;const d=$('#dock');if(!d)return;if(y<80){d.classList.remove('dock-hidden');acc=0}else if(acc>60){d.classList.add('dock-hidden');acc=0}else if(acc<-40){d.classList.remove('dock-hidden');acc=0}},{passive:true});})();
 /* V2.8 首页商品区左右滑切子频道：水平位移明显大于纵向才触发，不干扰纵向滚动/下拉刷新 */
-(function(){const grid=$('#grid');if(!grid||!grid.addEventListener)return;let sx=null,sy=0,st=0;
- grid.addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return;}
-  sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();},{passive:true});
- grid.addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches&&e.changedTouches[0];const x0=sx;sx=null;
-  if(!t||document.body.classList.contains('detail-open'))return;
-  const dx=t.clientX-x0,dy=t.clientY-sy;
-  if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.6||Date.now()-st>700)return;/* 横向不占优=纵向滚动，放行 */
-  const chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'],i=chips.indexOf(subChip);
-  const next=chips[i+(dx<0?1:-1)];if(!next)return;/* 左滑去右侧频道，右滑回左侧；到头不循环 */
-  window.__fxSwipeAt=Date.now();onSubChip(next);},{passive:true});})();
+(function(){const grid=$('#grid');if(!grid||!grid.addEventListener)return;let sx=null,sy=0,st=0,dx=0,h=false,busy=false;
+ const setX=(x,anim)=>{grid.style.transition=anim?'transform .22s cubic-bezier(.22,1,.36,1)':'';grid.style.transform=x?'translateX('+x+'px)':'';};
+ grid.addEventListener('touchstart',e=>{if(e.touches.length!==1){sx=null;return;}busy=false;
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();dx=0;h=false;},{passive:true});
+ grid.addEventListener('touchmove',e=>{if(sx===null)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
+  if(!h){if(Math.abs(dx)<12)return;if(Math.abs(dx)<Math.abs(dy)*1.4){sx=null;return;}h=true;}
+  setX(Math.max(-110,Math.min(110,dx)),false);},{passive:true});
+ grid.addEventListener('touchend',e=>{if(sx===null)return;sx=null;
+  if(document.body.classList.contains('detail-open')){setX(0,true);return;}
+  if(!h||Math.abs(dx)<56||Date.now()-st>800){setX(0,true);return;}
+  const chips=SUBCHIPS[db.cat]||SUBCHIPS['全部'],i=chips.indexOf(subChip),step=dx<0?1:-1;
+  const next=chips[i+step];if(!next){setX(0,true);return;}
+  busy=true;onSubChip(next,{swipe:true});setX(step>0?64:-64,false);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{setX(0,true);setTimeout(()=>{busy=false;grid.style.transition='';},240);}));
+ },{passive:true});
+ grid.addEventListener('touchcancel',()=>{sx=null;if(!busy)setX(0,true);},{passive:true});})();
 /* ---------- 搜索面板：只显示搜索历史（同步小程序，无热门搜索） ---------- */
 function renderSearchPanel(){ensureDb();const panel=$('#searchPanel');if(!panel)return;
  const hist=db.searchHistory.slice(0,8);

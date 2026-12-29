@@ -96,7 +96,7 @@ t2('V2.8立方体perspective+扇形origin',css.includes('perspective(900px) rota
 t2('V2.8视差图文字分速',css.includes('.fx-anim-parallax .card .thumb')&&css.includes('.fx-anim-parallax .card .body'));
 t2('V2.8弹性回弹曲线',css.includes('cubic-bezier(.34,1.56,.64,1)')&&css.includes('@keyframes fxElastic'));
 t2('V2.8减少动态降级淡入',js.includes("reduce?'fade':pageFx()")&&css.includes('@media(prefers-reduced-motion:reduce){.fx-run'));
-t2('V2.8左右滑切频道不扰纵滚',js.includes('Math.abs(dx)<56')&&js.includes('Math.abs(dy)*1.6')&&js.includes('__fxSwipeAt'));
+t2('V2.8左右滑切频道不扰纵滚',js.includes('Math.abs(dx)<56')&&js.includes('Math.abs(dy)*1.4')&&js.includes('touchmove')&&js.includes('opts.swipe'));
 t2('V2.8点选保存预览toast',js.includes("$('#pageFxSeg').onclick")&&js.includes("playPageFx($('#fxPreviewStage'),1)")&&js.includes('翻页动效已切换为'));
 console.log(`\nfinal: ${pass} passed, ${fail} failed`);
 process.exit(fail?1:0);
