@@ -1195,3 +1195,21 @@ button:active,.card:active,.card.touching{transition-duration:var(--dur-press)}
  .card{transition-duration:.01ms!important}}
 body[data-motion="reduce"] .fx-anim-stack .card,body[data-motion="reduce"] .fx-anim-fan .card{animation-duration:.01ms!important}
 body[data-intensity="soft"] .card{transition-duration:calc(360ms/var(--speed,1))!important}
+
+/* V3.0 MiniLab three 适配：纯 CSS 轻量 3D（与小程序同步） */
+.brand strong{text-shadow:0 1px 0 rgba(105,177,255,.55),0 2px 0 rgba(22,119,255,.30),0 4px 10px rgba(9,88,217,.20)}
+.chip-row button.on{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 14px rgba(22,119,255,.30)}
+.cg3d-cube-stage{display:flex;flex-direction:column;align-items:center;padding:22px 0 28px;perspective:700px}
+.cg3d-cube{position:relative;width:96px;height:96px;transform-style:preserve-3d;animation:cg3d-cube-spin 16s linear infinite}
+.cg3d-cube:active{animation-play-state:paused}
+@keyframes cg3d-cube-spin{from{transform:rotateX(-18deg) rotateY(0)}to{transform:rotateX(-18deg) rotateY(360deg)}}
+.cg3d-face{position:absolute;inset:0;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;border:1px solid rgba(255,255,255,.65);backface-visibility:hidden;text-shadow:0 2px 6px rgba(9,88,217,.35)}
+.cg3d-f1{background:rgba(22,119,255,.92);transform:rotateY(0) translateZ(48px)}
+.cg3d-f2{background:rgba(9,88,217,.92);transform:rotateY(90deg) translateZ(48px)}
+.cg3d-f3{background:rgba(105,177,255,.95);transform:rotateY(180deg) translateZ(48px)}
+.cg3d-f4{background:rgba(11,99,206,.92);transform:rotateY(-90deg) translateZ(48px)}
+.cg3d-f5{background:rgba(56,145,255,.92);transform:rotateX(90deg) translateZ(48px)}
+.cg3d-f6{background:rgba(0,69,171,.92);transform:rotateX(-90deg) translateZ(48px)}
+.cg3d-cube-tip{margin:34px 0 0;font-size:12px;color:var(--sub)}
+@media(prefers-reduced-motion:reduce){.cg3d-cube{animation:none;transform:rotateX(-18deg) rotateY(-24deg)}}
+body[data-motion="reduce"] .cg3d-cube{animation:none;transform:rotateX(-18deg) rotateY(-24deg)}

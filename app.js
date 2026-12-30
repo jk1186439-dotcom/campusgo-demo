@@ -1,5 +1,5 @@
 'use strict';
-/* 校易集 CampusGo V2.9（底部导航浏览商品时常驻不消失+动效整体放慢统一时长令牌；V2.8 翻页动效8种可切换；V2.7 同步小程序阶段③发布页四区优化：四区区头/状态胶囊/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中，演示数据） — 虚构演示数据，存 localStorage
+/* 校易集 CampusGo V3.0 MiniLab three轻量3D同步；V2.9（底部导航浏览商品时常驻不消失+动效整体放慢统一时长令牌；V2.8 翻页动效8种可切换；V2.7 同步小程序阶段③发布页四区优化：四区区头/状态胶囊/价格橙红大字/底部降级玻璃栏/聚焦已填/标签选中，演示数据） — 虚构演示数据，存 localStorage
    商品字段固定：id,title,price,orig,cond,cat,place,cover,tags,status,seller,campus,fav,views,createdAt
    （cover=图标占位键，迁移换真实图片 URL；school/icon/h/drop/days 为网页演示附加字段）
    网页专用动效（迁移小程序需降级）：backdrop-filter 毛玻璃、rAF 低帧检测、收藏粒子/飞心、

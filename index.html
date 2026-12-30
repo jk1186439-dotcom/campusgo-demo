@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>校易集 CampusGo V2.9 · 商业级移动端</title>
+<title>校易集 CampusGo V3.0 · 商业级移动端</title>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F8FF">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#07142e">
 <script>/* 首帧主题：新用户默认浅色；旧 dark 一次性迁移 light；迁移后尊重已保存的深色/浅色/跟随系统，避免闪烁 */
@@ -26,7 +26,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="校易集">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=2.9">
+<link rel="stylesheet" href="style.css?v=3.0">
 </head>
 <body>
 <div id="aurora" aria-hidden="true"><i></i><i></i><i></i><div id="stars"></div></div>
@@ -39,7 +39,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 </div>
 
 <header id="topbar">
-  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V2.9</small></div><button id="schoolBtn" class="glass-chip school-pill" aria-label="切换学校"><span class="school-full">嘉兴南湖学院</span><span class="school-short">南湖学院</span><span aria-hidden="true"> ▾</span></button></div>
+  <div class="brand"><div class="logo">校</div><div><strong>校易集</strong><small>CampusGo V3.0</small></div><button id="schoolBtn" class="glass-chip school-pill" aria-label="切换学校"><span class="school-full">嘉兴南湖学院</span><span class="school-short">南湖学院</span><span aria-hidden="true"> ▾</span></button></div>
   <button id="bellBtn" class="avatar-btn bell-btn" aria-label="通知">🔔<i class="dot bell-dot" id="bellBadge" hidden></i></button>
   <button id="loginBtn" class="avatar-btn" aria-label="登录 / 我的">客</button>
 </header>
@@ -131,6 +131,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
       <div class="set-row fx-head"><span>翻页动效 <b id="fxCur"></b></span><button class="fx-try" id="fxToggle">设置 ▾</button></div>
       <p class="demo-hint fx-hint">首页切换分类 / 频道，或在商品区左右滑，网格按所选动效翻页。</p>
       <div class="fx-grid" id="pageFxSeg" role="radiogroup" aria-label="翻页动效" hidden></div>
+      <div class="cg3d-cube-stage" aria-label="3D立方体动效预览"><div class="cg3d-cube"><div class="cg3d-face cg3d-f1">首页</div><div class="cg3d-face cg3d-f2">求购</div><div class="cg3d-face cg3d-f3">发布</div><div class="cg3d-face cg3d-f4">消息</div><div class="cg3d-face cg3d-f5">我的</div><div class="cg3d-face cg3d-f6">校易集</div></div><p class="cg3d-cube-tip">3D 立方体预览 · 按住暂停</p></div>
       <div class="fx-preview" aria-hidden="true">
         <div class="fx-pv-stage" id="fxPreviewStage"><div class="fx-pv-grid">
           <div class="card fx-pv-card"><div class="thumb"></div><div class="body"><i></i><i class="short"></i></div></div>
@@ -147,7 +148,7 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
       <button class="ghost wide" id="replaySplash">重播启动动画</button>
       <button class="ghost wide" id="resetData">重置演示数据</button>
     </div>
-    <p class="version">CampusGo V2.9 · 演示数据存本机浏览器 · 不接入支付</p>
+    <p class="version">CampusGo V3.0 · 演示数据存本机浏览器 · 不接入支付</p>
   </section>
 </main>
 
@@ -181,6 +182,6 @@ document.documentElement.dataset.theme=dark?'dark':'light';})();</script>
 <div id="toast" hidden role="status" aria-live="polite"></div>
 <div id="flyHeart" hidden aria-hidden="true">♥</div>
 
-<script src="app.js?v=2.9"></script>
+<script src="app.js?v=3.0"></script>
 </body>
 </html>
